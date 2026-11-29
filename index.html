@@ -30,17 +30,27 @@
 
         document.addEventListener('DOMContentLoaded', () => {
             const headerName = document.getElementById('header-student-name');
+            const nameTrigger = document.getElementById('header-name-trigger');
+            const dialog = document.getElementById('student-name-dialog');
+            const canOpenDialog = typeof dialog.showModal === 'function';
+
             function updateHeaderName() {
-                headerName.textContent = student_name || 'Guest';
-                headerName.title = headerName.textContent;
+                const displayName = student_name || 'Guest';
+                headerName.textContent = displayName;
+                headerName.title = displayName;
+                nameTrigger.disabled = !canOpenDialog || displayName.toLowerCase() !== 'guest';
             }
             updateHeaderName();
 
-            if (student_name || readStorage(promptKey) === '1') return;
-
-            const dialog = document.getElementById('student-name-dialog');
-            if (typeof dialog.showModal !== 'function') return;
+            if (!canOpenDialog) return;
             const input = document.getElementById('student-name-input');
+            let openedFromHeader = false;
+
+            nameTrigger.addEventListener('click', () => {
+                if (nameTrigger.disabled || dialog.open) return;
+                openedFromHeader = true;
+                dialog.showModal();
+            });
 
             function dismiss(name = '') {
                 if (name) {
@@ -51,7 +61,10 @@
                 writeStorage(promptKey, '1');
                 input.value = '';
                 dialog.close();
-                document.getElementById('main').focus({ preventScroll: true });
+                const focusTarget = openedFromHeader && !nameTrigger.disabled
+                    ? nameTrigger
+                    : document.getElementById('main');
+                focusTarget.focus({ preventScroll: true });
                 if (name) analytics?.register({ student_name });
             }
 
@@ -64,7 +77,7 @@
                 event.preventDefault();
                 dismiss();
             });
-            dialog.showModal();
+            if (!student_name && readStorage(promptKey) !== '1') dialog.showModal();
         });
 
         const { protocol, host, pathname } = window.location;
@@ -149,7 +162,11 @@
 @media print{.student-name-dialog{display:none!important}}
 
 .student-status{display:flex;align-items:center;gap:8px;min-width:16px;max-width:12rem;font-size:.85rem;font-weight:600}
-.student-status-name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.student-status-trigger{display:block;min-width:0;min-height:38px;padding:0;border:0;background:transparent;color:inherit;font:inherit}
+.student-status-trigger:hover{background:transparent;color:inherit}
+.student-status-trigger:disabled{opacity:1;cursor:default}
+.student-status-trigger:enabled .student-status-name{text-decoration:underline;text-underline-offset:3px}
+.student-status-name{display:block;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .student-status-dot{
   width:8px;
   height:8px;
@@ -181,7 +198,7 @@
   <button class="menu-button secondary" id="menu" type="button" aria-controls="sidebar" aria-expanded="false">Menu</button>
   <a class="brand" href="index.html">BCA · C Programming</a>
   <span class="spacer"></span><span class="muted">First semester · Course directory</span>
-  <span class="student-status ph-no-capture"><span class="student-status-dot" aria-hidden="true"></span><bdi class="student-status-name" id="header-student-name">Guest</bdi></span>
+  <span class="student-status ph-no-capture"><span class="student-status-dot" aria-hidden="true"></span><button class="student-status-trigger" id="header-name-trigger" type="button" aria-haspopup="dialog" aria-controls="student-name-dialog" disabled><bdi class="student-status-name" id="header-student-name">Guest</bdi></button></span>
 </header>
 <div class="mobile-backdrop" id="backdrop" aria-hidden="true"></div>
 <div class="shell">
