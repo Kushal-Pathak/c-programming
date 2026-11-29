@@ -29,6 +29,13 @@
         let analytics;
 
         document.addEventListener('DOMContentLoaded', () => {
+            const headerName = document.getElementById('header-student-name');
+            function updateHeaderName() {
+                headerName.textContent = student_name || 'Guest';
+                headerName.title = headerName.textContent;
+            }
+            updateHeaderName();
+
             if (student_name || readStorage(promptKey) === '1') return;
 
             const dialog = document.getElementById('student-name-dialog');
@@ -39,6 +46,7 @@
                 if (name) {
                     student_name = name;
                     writeStorage('student_name', student_name);
+                    updateHeaderName();
                 }
                 writeStorage(promptKey, '1');
                 input.value = '';
@@ -136,8 +144,35 @@
 .student-name-dialog:not([open]){display:none}
 .student-name-dialog::backdrop{background:var(--text);opacity:.42}
 .student-name-dialog h2{margin:0 0 8px}
+#student-name-title:focus{outline:none}
 .student-name-dialog .actions{margin-bottom:0}
 @media print{.student-name-dialog{display:none!important}}
+
+.student-status{display:flex;align-items:center;gap:8px;min-width:16px;max-width:12rem;font-size:.85rem;font-weight:600}
+.student-status-name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.student-status-dot{
+  width:8px;
+  height:8px;
+  flex:none;
+  border-radius:50%;
+  background:#16a34a;
+  box-shadow:0 0 6px 2px rgb(34 197 94 / .45);
+  animation:student-status-glow 2s ease-in-out infinite;
+}
+@keyframes student-status-glow{
+  0%,100%{box-shadow:0 0 2px 0 rgb(34 197 94 / .25)}
+  25%,75%{box-shadow:0 0 6px 2px rgb(34 197 94 / .45)}
+  50%{box-shadow:0 0 10px 4px rgb(34 197 94 / .65)}
+}
+@media (max-width:720px){
+  .topbar{gap:6px;padding-inline:12px}
+  .topbar .brand{flex-shrink:0}
+  .topbar .spacer{display:none}
+  .student-status{margin-left:auto;gap:4px}
+}
+@media (prefers-reduced-motion:reduce){
+  .student-status-dot{animation:none}
+}
 </style>
 </head>
 <body>
@@ -146,6 +181,7 @@
   <button class="menu-button secondary" id="menu" type="button" aria-controls="sidebar" aria-expanded="false">Menu</button>
   <a class="brand" href="index.html">BCA · C Programming</a>
   <span class="spacer"></span><span class="muted">First semester · Course directory</span>
+  <span class="student-status ph-no-capture"><span class="student-status-dot" aria-hidden="true"></span><bdi class="student-status-name" id="header-student-name">Guest</bdi></span>
 </header>
 <div class="mobile-backdrop" id="backdrop" aria-hidden="true"></div>
 <div class="shell">
