@@ -284,6 +284,67 @@
             else openConsentDialog(main);
             syncTracking();
         });
+
+        document.addEventListener('DOMContentLoaded', () => {
+            const refreshKey = 'bca-c-last-refresh';
+            const hour = 60 * 60 * 1000;
+            let timer;
+            let printing = false;
+
+            // A manual reload also starts a new hour.
+            if (window.performance.getEntriesByType('navigation')[0]?.type === 'reload') {
+                writeStorage(refreshKey, String(Date.now()));
+            }
+
+            function checkRefresh() {
+                window.clearTimeout(timer);
+                if (document.visibilityState !== 'visible' || !navigator.onLine || printing) return;
+
+                const saved = readStorage(refreshKey);
+                if (saved === undefined) return;
+
+                const now = Date.now();
+                const lastRefresh = Number(saved);
+                if (!Number.isFinite(lastRefresh) || lastRefresh <= 0 || lastRefresh > now) {
+                    if (writeStorage(refreshKey, String(now))) {
+                        timer = window.setTimeout(checkRefresh, hour);
+                    }
+                    return;
+                }
+
+                const remaining = hour - (now - lastRefresh);
+                if (remaining > 0) {
+                    timer = window.setTimeout(checkRefresh, remaining);
+                    return;
+                }
+
+                // Keep open dialogs, quiz work, and active demo edits on screen.
+                if (document.querySelector('dialog[open], .page:not([hidden]) .quiz input:checked, .learning-panel input:focus, .learning-panel textarea:focus')) {
+                    timer = window.setTimeout(checkRefresh, 5000);
+                    return;
+                }
+
+                // Skip the reload if the next page cannot read the updated time.
+                if (writeStorage(refreshKey, String(now))) window.location.reload();
+            }
+
+            document.addEventListener('visibilitychange', checkRefresh);
+            window.addEventListener('pageshow', checkRefresh);
+            window.addEventListener('focus', checkRefresh);
+            window.addEventListener('online', checkRefresh);
+            window.addEventListener('storage', (event) => {
+                if (event.key === refreshKey || event.key === null) checkRefresh();
+            });
+            window.addEventListener('beforeprint', () => {
+                printing = true;
+                window.clearTimeout(timer);
+            });
+            window.addEventListener('afterprint', () => {
+                printing = false;
+                checkRefresh();
+            });
+            checkRefresh();
+        });
     })();
 </script>
 <style>
