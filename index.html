@@ -12,20 +12,23 @@
             try {
                 return window.localStorage.getItem(key);
             } catch {
-                return null;
+                return undefined;
             }
         }
 
         function writeStorage(key, value) {
             try {
                 window.localStorage.setItem(key, value);
+                return true;
             } catch {
                 // The current page still works when storage is blocked or full.
+                return false;
             }
         }
 
         const promptKey = 'student_name_prompt_dismissed';
         let student_name = readStorage('student_name')?.trim();
+        let pageOnlyStudentName;
         let analytics;
 
         document.addEventListener('DOMContentLoaded', () => {
@@ -55,7 +58,8 @@
             function dismiss(name = '') {
                 if (name) {
                     student_name = name;
-                    writeStorage('student_name', student_name);
+                    const saved = writeStorage('student_name', student_name);
+                    pageOnlyStudentName = saved ? undefined : student_name;
                     updateHeaderName();
                 }
                 writeStorage(promptKey, '1');
@@ -87,6 +91,12 @@
         );
         if (!isProduction) return;
 
+        function getAnalyticsStudentName() {
+            const savedName = readStorage('student_name');
+            if (savedName === undefined) return student_name;
+            return savedName?.trim() || pageOnlyStudentName;
+        }
+
         let visitor_id = readStorage('visitor_id');
 
         if (!visitor_id) {
@@ -113,7 +123,8 @@
             loaded: (posthog) => {
                 analytics = posthog;
                 posthog.register({ visitor_id });
-                if (student_name) posthog.register({ student_name });
+                const savedName = getAnalyticsStudentName();
+                if (savedName) posthog.register({ student_name: savedName });
             },
             // Replay snapshots bypass the usual super property merge.
             before_send: (event) => {
@@ -121,8 +132,9 @@
                 if (event.properties?.visitor_id !== visitor_id) {
                     event.properties = { ...event.properties, visitor_id };
                 }
-                if (student_name) {
-                    event.properties.student_name = student_name;
+                const savedName = getAnalyticsStudentName();
+                if (savedName) {
+                    event.properties.student_name = savedName;
                 } else {
                     delete event.properties.student_name;
                 }
@@ -203,10 +215,10 @@
 <div class="mobile-backdrop" id="backdrop" aria-hidden="true"></div>
 <div class="shell">
   <aside class="sidebar" id="sidebar">
-    <div class="progressbox"><strong>Course availability</strong><progress max="11" value="2" aria-label="Units published"></progress><div>2 of 11 units available</div><small>New units will appear here when published.</small></div>
+    <div class="progressbox"><strong>Course availability</strong><progress max="11" value="3" aria-label="Units published"></progress><div>3 of 11 units available</div><small>New units will appear here when published.</small></div>
     <nav aria-label="Course units"><h2>Table of contents</h2><a href="index.html" aria-current="page">Course overview</a><a href="unit01.html"><span class="nav-no">01</span><span>Problem Solving with Computer</span><span class="overview-status">Available</span></a>
 <a href="unit02.html"><span class="nav-no">02</span><span>Elements of C</span><span class="overview-status">Available</span></a>
-<span class="directory-nav-item"><span class="nav-no">03</span><span>Unit 03</span><span class="overview-status">Coming soon</span></span>
+<a href="unit03.html"><span class="nav-no">03</span><span>Input and Output</span><span class="overview-status">Available</span></a>
 <span class="directory-nav-item"><span class="nav-no">04</span><span>Unit 04</span><span class="overview-status">Coming soon</span></span>
 <span class="directory-nav-item"><span class="nav-no">05</span><span>Unit 05</span><span class="overview-status">Coming soon</span></span>
 <span class="directory-nav-item"><span class="nav-no">06</span><span>Unit 06</span><span class="overview-status">Coming soon</span></span>
@@ -224,13 +236,13 @@
         <p class="muted">Course learning resource</p>
       </header>
       <p>Learn C programming step by step, starting with basic concepts and building a strong foundation through explanations, worked examples, interactive demonstrations and examination practice.</p>
-      <div class="stats"><div class="stat"><strong>11</strong><span>Course units</span></div><div class="stat"><strong>2</strong><span>Available units</span></div><div class="stat"><strong>9</strong><span>Coming soon</span></div></div>
+      <div class="stats"><div class="stat"><strong>11</strong><span>Course units</span></div><div class="stat"><strong>3</strong><span>Available units</span></div><div class="stat"><strong>8</strong><span>Coming soon</span></div></div>
       <div class="actions"><a class="button" href="unit01.html">Start Unit 01 →</a><a class="button secondary" href="#units">View all units</a></div>
       <h2 class="directory-title" id="units">Table of contents</h2>
       <p class="muted">Select an available unit to begin learning. Other units are listed in syllabus order and will be enabled when their learning materials are ready.</p>
       <div class="overview-list"><a class="overview-item" href="unit01.html"><span class="nav-no">01</span><span><strong>Unit 01 · Problem Solving with Computer</strong><small>8 lessons · 60 scored questions · 3 hours planned class time</small></span><span class="overview-status">Start learning →</span></a>
 <a class="overview-item" href="unit02.html"><span class="nav-no">02</span><span><strong>Unit 02 · Elements of C</strong><small>9 lessons · 68 scored questions · 3 hours planned class time</small></span><span class="overview-status">Start learning →</span></a>
-<div class="overview-item unit-unavailable"><span class="nav-no">03</span><span><strong>Unit 03</strong><small>Learning content not yet published</small></span><span class="overview-status">Coming soon</span></div>
+<a class="overview-item" href="unit03.html"><span class="nav-no">03</span><span><strong>Unit 03 · Input and Output</strong><small>6 lessons · 40 scored questions · 4 hours planned class time</small></span><span class="overview-status">Start learning →</span></a>
 <div class="overview-item unit-unavailable"><span class="nav-no">04</span><span><strong>Unit 04</strong><small>Learning content not yet published</small></span><span class="overview-status">Coming soon</span></div>
 <div class="overview-item unit-unavailable"><span class="nav-no">05</span><span><strong>Unit 05</strong><small>Learning content not yet published</small></span><span class="overview-status">Coming soon</span></div>
 <div class="overview-item unit-unavailable"><span class="nav-no">06</span><span><strong>Unit 06</strong><small>Learning content not yet published</small></span><span class="overview-status">Coming soon</span></div>

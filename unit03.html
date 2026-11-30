@@ -1,0 +1,1637 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="BCA first semester C programming Unit 3: input and output, format specifiers, standard streams, and character and string functions.">
+<title>Input and Output | BCA Unit 3</title>
+<link rel="icon" type="image/svg+xml" href="c.svg">
+<script>
+    (() => {
+        function readStorage(key) {
+            try {
+                return window.localStorage.getItem(key);
+            } catch {
+                return undefined;
+            }
+        }
+
+        function writeStorage(key, value) {
+            try {
+                window.localStorage.setItem(key, value);
+                return true;
+            } catch {
+                // The current page still works when storage is blocked or full.
+                return false;
+            }
+        }
+
+        const promptKey = 'student_name_prompt_dismissed';
+        let student_name = readStorage('student_name')?.trim();
+        let pageOnlyStudentName;
+        let analytics;
+
+        document.addEventListener('DOMContentLoaded', () => {
+            const headerName = document.getElementById('header-student-name');
+            const nameTrigger = document.getElementById('header-name-trigger');
+            const dialog = document.getElementById('student-name-dialog');
+            const canOpenDialog = typeof dialog.showModal === 'function';
+
+            function updateHeaderName() {
+                const displayName = student_name || 'Guest';
+                headerName.textContent = displayName;
+                headerName.title = displayName;
+                nameTrigger.disabled = !canOpenDialog || displayName.toLowerCase() !== 'guest';
+            }
+            updateHeaderName();
+
+            if (!canOpenDialog) return;
+            const input = document.getElementById('student-name-input');
+            let openedFromHeader = false;
+
+            nameTrigger.addEventListener('click', () => {
+                if (nameTrigger.disabled || dialog.open) return;
+                openedFromHeader = true;
+                dialog.showModal();
+            });
+
+            function dismiss(name = '') {
+                if (name) {
+                    student_name = name;
+                    const saved = writeStorage('student_name', student_name);
+                    pageOnlyStudentName = saved ? undefined : student_name;
+                    updateHeaderName();
+                }
+                writeStorage(promptKey, '1');
+                input.value = '';
+                dialog.close();
+                const focusTarget = openedFromHeader && !nameTrigger.disabled
+                    ? nameTrigger
+                    : document.getElementById('main');
+                focusTarget.focus({ preventScroll: true });
+                if (name) analytics?.register({ student_name });
+            }
+
+            dialog.querySelector('form').addEventListener('submit', (event) => {
+                event.preventDefault();
+                dismiss(input.value.trim());
+            });
+            document.getElementById('student-name-skip').addEventListener('click', () => dismiss());
+            dialog.addEventListener('cancel', (event) => {
+                event.preventDefault();
+                dismiss();
+            });
+            if (!student_name && readStorage(promptKey) !== '1') dialog.showModal();
+        });
+
+        const { protocol, host, pathname } = window.location;
+        const isProduction = protocol === 'https:' && (
+            host === 'c-programming.kushalpathak80.workers.dev' ||
+            (host === 'kushalpathak.com.np' && pathname.startsWith('/c-programming/'))
+        );
+        if (!isProduction) return;
+
+        function getAnalyticsStudentName() {
+            const savedName = readStorage('student_name');
+            if (savedName === undefined) return student_name;
+            return savedName?.trim() || pageOnlyStudentName;
+        }
+
+        let visitor_id = readStorage('visitor_id');
+
+        if (!visitor_id) {
+            if (!window.crypto?.getRandomValues) return;
+
+            const words = [
+                'alpha', 'bravo', 'charlie', 'delta', 'echo', 'foxtrot', 'golf',
+                'hotel', 'india', 'juliett', 'kilo', 'lima', 'mike', 'november',
+                'oscar', 'papa', 'quebec', 'romeo', 'sierra', 'tango', 'uniform',
+                'victor', 'whiskey', 'xray', 'yankee', 'zulu',
+            ];
+            const word = words[Math.floor(Math.random() * words.length)];
+            const bytes = window.crypto.getRandomValues(new Uint8Array(16));
+            const token = Array.from(bytes, byte => byte.toString(16).padStart(2, '0')).join('');
+            visitor_id = word + '-' + token;
+
+            writeStorage('visitor_id', visitor_id);
+        }
+
+        !function(t,e){var o,n,p,r;e.__SV||(window.posthog && window.posthog.__loaded)||(window.posthog=e,e._i=[],e.init=function(i,s,a){function g(t,e){var o=e.split(".");2==o.length&&(t=t[o[0]],e=o[1]),t[e]=function(){t.push([e].concat(Array.prototype.slice.call(arguments,0)))}}p||((p=t.createElement("script")).type="text/javascript",p.crossOrigin="anonymous",p.async=!0,p.src=s.api_host.replace(".i.posthog.com","-assets.i.posthog.com")+"/static/array.js",p.onerror=function(){p=null},(r=t.getElementsByTagName("script")[0]).parentNode.insertBefore(p,r));var u=e;for(void 0!==a?u=e[a]=[]:a="posthog",u.people=u.people||[],Object.defineProperty(u,"toString",{configurable:!0,enumerable:!0,writable:!0,value:function(t){var e="posthog";return"posthog"!==a&&(e+="."+a),t||(e+=" (stub)"),e}}),Object.defineProperty(u.people,"toString",{configurable:!0,enumerable:!0,writable:!0,value:function(){return u.toString(1)+".people (stub)"}}),o="init capture register register_once register_for_session unregister unregister_for_session getFeatureFlag getFeatureFlagResult isFeatureEnabled reloadFeatureFlags updateEarlyAccessFeatureEnrollment getEarlyAccessFeatures on onFeatureFlags onSessionId getSurveys getActiveMatchingSurveys renderSurvey canRenderSurvey getNextSurveyStep identify setPersonProperties group resetGroups setPersonPropertiesForFlags resetPersonPropertiesForFlags setGroupPropertiesForFlags reset get_distinct_id getGroups get_session_id get_session_replay_url alias set_config startSessionRecording stopSessionRecording sessionRecordingStarted captureException loadToolbar get_property getSessionProperty createPersonProfile opt_in_capturing opt_out_capturing has_opted_in_capturing has_opted_out_capturing clear_opt_in_out_capturing debug".split(" "),n=0;n<o.length;n++)g(u,o[n]);e._i.push([i,s,a])},e.__SV=1)}(document,window.posthog||[]);
+        posthog.init('phc_qCW57oj6Gm7ypR26Px9Hn6oLayUuKeQKAR7842AxygRe', {
+            api_host: 'https://us.i.posthog.com',
+            defaults: '2026-08-30',
+            loaded: (posthog) => {
+                analytics = posthog;
+                posthog.register({ visitor_id });
+                const savedName = getAnalyticsStudentName();
+                if (savedName) posthog.register({ student_name: savedName });
+            },
+            // Replay snapshots bypass the usual super property merge.
+            before_send: (event) => {
+                if (!event) return event;
+                if (event.properties?.visitor_id !== visitor_id) {
+                    event.properties = { ...event.properties, visitor_id };
+                }
+                const savedName = getAnalyticsStudentName();
+                if (savedName) {
+                    event.properties.student_name = savedName;
+                } else {
+                    delete event.properties.student_name;
+                }
+                return event;
+            },
+        })
+    })();
+</script>
+<style>
+:root{color-scheme:light;--bg:#fff;--surface:#f6f7f9;--text:#17212b;--muted:#526071;--line:#d6dce3;--accent:#214f83;--accent-dark:#173b65;--good:#17613c;--bad:#9c2d24;--radius:8px;--sidebar:285px;font-family:Arial,Helvetica,sans-serif;font-size:16px;line-height:1.65}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text)}a{color:var(--accent);text-underline-offset:3px}a:hover{color:var(--accent-dark)}button,input,select{font:inherit}button,.button{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:1px solid var(--accent);background:var(--accent);color:white;border-radius:6px;padding:9px 15px;font-weight:600;line-height:1.4;text-decoration:none;cursor:pointer;min-height:44px}button:hover,.button:hover{background:var(--accent-dark);color:white}.secondary{background:white;color:var(--accent);border-color:var(--line)}.secondary:hover{background:var(--surface);color:var(--accent-dark)}button:disabled{opacity:.5;cursor:not-allowed}a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid #588bcb;outline-offset:3px}.skip{position:fixed;top:-100px;left:10px;background:white;padding:10px;z-index:100}.skip:focus{top:10px}.topbar{position:sticky;top:0;z-index:10;display:flex;align-items:center;gap:12px;min-height:64px;padding:10px 24px;background:white;border-bottom:1px solid var(--line)}.brand{font-weight:700;font-size:1rem;color:var(--text);text-decoration:none}.topbar .spacer{flex:1}.topbar .muted{font-size:.85rem}.menu-button{display:none}.shell{display:grid;grid-template-columns:var(--sidebar) minmax(0,1fr);max-width:1500px;margin:auto}.sidebar{position:sticky;top:64px;height:calc(100dvh - 64px);overflow:auto;border-right:1px solid var(--line);padding:20px 15px;background:white;align-self:start}.sidebar h2{font-size:.92rem;margin:20px 8px 8px}.sidebar nav a{display:flex;align-items:center;gap:9px;padding:10px 9px;line-height:1.35;color:var(--text);text-decoration:none;border-radius:6px;font-size:.91rem;min-height:44px}.sidebar nav a:hover{background:var(--surface)}.sidebar nav a[aria-current=page]{background:#eaf0f7;color:var(--accent-dark);font-weight:bold}.nav-no{font-size:.82rem;color:var(--muted);font-variant-numeric:tabular-nums}.nav-check{margin-left:auto;color:var(--good);font-weight:bold}.progressbox{padding:12px;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);font-size:.9rem}progress{display:block;width:100%;height:10px;accent-color:var(--accent);margin:9px 0}main{min-width:0;padding:38px clamp(18px,5vw,70px) 64px}.page{max-width:840px;margin:0 auto}.js .page[hidden]{display:none}.eyebrow{color:var(--muted);font-size:.81rem;font-weight:bold;letter-spacing:.035em;text-transform:uppercase;margin:0 0 7px}.muted,small{color:var(--muted)}h1,h2,h3,h4{line-height:1.3;margin:0;color:var(--text);overflow-wrap:break-word}h1{font-size:clamp(1.85rem,4vw,2.5rem);letter-spacing:-.035em;margin-bottom:8px}h2{font-size:1.4rem;margin:32px 0 12px}h3{font-size:1.12rem;margin:24px 0 8px}p{margin:0 0 12px}ul,ol{padding-left:24px;margin:8px 0 16px}li{margin:5px 0}.lesson-heading{border-bottom:1px solid var(--line);padding-bottom:18px;margin-bottom:22px}.objectives,.learning-panel,.complete-panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:20px;margin:22px 0}.objectives h2,.learning-panel h2{margin:0 0 8px}.objectives ul{margin-bottom:0}.lesson-text>h2{border-top:1px solid var(--line);padding-top:22px}code,pre,.memory{font-family:ui-monospace,SFMono-Regular,Consolas,"Liberation Mono",monospace;font-size:.9em}code{background:#f0f2f5;border-radius:3px;padding:2px 4px;overflow-wrap:anywhere}pre{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:14px 16px;overflow-x:auto;line-height:1.5;margin:12px 0 17px;tab-size:4;white-space:pre}pre code{background:none;padding:0;font-size:1em;overflow-wrap:normal}.code-wrap{position:relative}.code-wrap pre{padding-top:38px}.code-copy{position:absolute;top:6px;right:7px;background:white;color:var(--accent);border-color:var(--line);font-size:.75rem;min-height:28px;padding:3px 9px}.code-copy:hover{background:#eaf0f7;color:var(--accent-dark)}.table-scroll{overflow-x:auto;margin:13px 0 20px}table{border-collapse:collapse;width:100%;font-size:.94rem;line-height:1.5;margin:12px 0 18px;table-layout:auto}.table-scroll table{margin:0}th,td{border:1px solid var(--line);text-align:left;vertical-align:top;padding:9px 12px;overflow-wrap:break-word}th{background:var(--surface);font-weight:700}td:first-child,th:first-child{width:42%}.keyword-grid{font-family:monospace;background:var(--surface);border:1px solid var(--line);padding:15px;border-radius:6px;word-spacing:12px;line-height:2}.memory{display:flex;flex-wrap:wrap;gap:4px;margin:12px 0 18px}.memory span{border:1px solid var(--line);min-width:35px;text-align:center;padding:8px 7px;border-radius:4px;background:var(--surface)}.memory .stop{border-color:var(--accent);font-weight:bold}.learning-panel{background:#f8fafc}.learning-panel .eyebrow{color:var(--accent)}.field-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}label{font-weight:600}input:not([type=checkbox]):not([type=radio]),select{display:block;width:100%;padding:9px 10px;min-height:44px;border:1px solid #aeb9c6;border-radius:6px;background:white;color:var(--text);margin:5px 0 12px}input[type=checkbox],input[type=radio]{accent-color:var(--accent);width:18px;height:18px;flex-shrink:0}.check-line{display:flex;align-items:center;gap:10px;min-height:44px;cursor:pointer}.result{border:1px solid var(--line);background:white;padding:12px;border-radius:6px;white-space:pre-wrap;margin:10px 0 0;line-height:1.6;font-variant-numeric:tabular-nums}.chips{display:flex;flex-wrap:wrap;gap:7px;margin:12px 0}.chip{border:1px solid var(--line);background:white;padding:7px 9px;border-radius:5px;display:flex;flex-direction:column;gap:2px}.chip small{font-size:.75rem}.memory-model{display:grid;justify-items:center;gap:2px;max-width:220px;background:white;border:1px solid var(--line);border-radius:6px;padding:12px;margin:12px 0}.memory-model strong{font-size:2rem;font-variant-numeric:tabular-nums}.actions{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}.terminal{background:white;min-height:72px}.practice{border:1px solid var(--line);border-radius:6px;margin:8px 0;background:white}.practice summary{padding:12px 15px;cursor:pointer;font-weight:600;min-height:44px}.practice[open] summary{border-bottom:1px solid var(--line);background:var(--surface)}.practice-answer{padding:14px 15px}.practice-answer p:last-child{margin-bottom:0}.quiz-section{margin-top:30px}.quiz fieldset{min-width:0;border:1px solid var(--line);padding:12px 15px 15px;border-radius:7px;margin:18px 0}.quiz legend{font-weight:700;padding:0 5px;max-width:100%;overflow-wrap:anywhere}.qnum{color:var(--muted)}.option{display:flex;align-items:flex-start;gap:10px;padding:9px 10px;border:1px solid transparent;border-radius:5px;font-weight:400;cursor:pointer;min-height:44px}.option input{margin-top:4px}.option span{overflow-wrap:anywhere;min-width:0}.option:hover{background:var(--surface)}.option:has(input:checked){border-color:#98acc4;background:#edf3f9}.option.correct{border-color:#86b29b;background:#eef7f1}.option.incorrect{border-color:#d9a29d;background:#fdf1ef}.feedback{margin:10px 0 0;font-size:.91rem}.feedback.good{color:var(--good)}.feedback.bad{color:var(--bad)}.quiz-result{font-weight:600}.complete-panel{display:flex;flex-direction:column;gap:3px}.complete-panel .muted{font-size:.85rem}.lesson-navigation{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:25px}.overview-item{display:flex;gap:12px;align-items:center;border-bottom:1px solid var(--line);padding:14px 10px;text-decoration:none;color:var(--text);min-height:60px}.overview-item:hover{background:var(--surface)}.overview-item small{display:block;font-size:.83rem}.overview-status{margin-left:auto;color:var(--muted);font-size:.8rem;text-align:right}.overview-list{border:1px solid var(--line);border-radius:8px;overflow:hidden}.overview-item:last-child{border-bottom:0}.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border:1px solid var(--line);border-radius:8px;margin:24px 0}.stat{padding:14px;border-right:1px solid var(--line)}.stat:last-child{border:0}.stat strong{display:block;font-size:1.6rem;line-height:1.3}.stat span{font-size:.83rem;color:var(--muted)}.notice{border-left:3px solid var(--accent);padding:10px 14px;background:var(--surface);margin:16px 0}.notice p:last-child{margin:0}.footer{max-width:840px;margin:35px auto 0;border-top:1px solid var(--line);padding-top:14px;color:var(--muted);font-size:.85rem}.mobile-backdrop{display:none}.noscript{padding:10px;border:1px solid var(--line)}[hidden]{display:none!important}@media(max-width:900px){:root{--sidebar:250px}.sidebar{padding:15px 10px}main{padding:28px 24px 50px}.topbar{padding:10px 16px}}@media(max-width:720px){.shell{display:block}.topbar{min-height:58px}.topbar .muted{display:none}.menu-button{display:inline-flex;min-height:38px;padding:7px 10px}.sidebar{position:fixed;top:58px;bottom:0;left:0;width:min(320px,85vw);height:auto;z-index:20;box-shadow:0 5px 20px #0002}.js .sidebar:not(.open){display:none}.mobile-backdrop.open{display:block;position:fixed;inset:58px 0 0;background:#0005;z-index:19}.topbar .print-button{display:none}main{padding:23px 16px 40px}.objectives,.learning-panel,.complete-panel{padding:14px}.stats .stat{padding:10px}.stat strong{font-size:1.3rem}.stat span{font-size:.75rem}.overview-item{gap:8px}.overview-status{max-width:85px}.lesson-navigation .button{flex:1 1 150px}.field-grid{grid-template-columns:1fr}.quiz fieldset{padding:10px}.quiz legend{font-size:.95rem}.option{padding:8px 5px}th,td{padding:8px;font-size:.88rem}.sidebar:not(.open){position:static;width:100%;height:auto;box-shadow:none}.js .sidebar:not(.open){position:fixed}}@media print{.topbar,.sidebar,.mobile-backdrop,.code-copy,.learning-panel,.quiz-section,.complete-panel,.lesson-navigation,.footer,.print-button,.actions{display:none!important}.shell{display:block}main{padding:0}.page{max-width:none}.page[hidden]{display:none!important}body{font-size:11pt;color:#000}h1{font-size:22pt}h2{font-size:15pt}pre,table{break-inside:avoid}a{color:black;text-decoration:none}.objectives{background:white}.practice{break-inside:avoid}@page{size:A4;margin:16mm}}@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+
+.student-name-dialog{
+  width:min(440px,calc(100% - 32px));
+  max-height:calc(100% - 32px);
+  padding:20px;
+  border:1px solid var(--line);
+  border-radius:var(--radius);
+  background:var(--bg);
+  color:var(--text);
+}
+.student-name-dialog:not([open]){display:none}
+.student-name-dialog::backdrop{background:var(--text);opacity:.42}
+.student-name-dialog h2{margin:0 0 8px}
+#student-name-title:focus{outline:none}
+.student-name-dialog .actions{margin-bottom:0}
+@media print{.student-name-dialog{display:none!important}}
+
+.student-status{display:flex;align-items:center;gap:8px;min-width:16px;max-width:12rem;font-size:.85rem;font-weight:600}
+.student-status-trigger{display:block;min-width:0;min-height:38px;padding:0;border:0;background:transparent;color:inherit;font:inherit}
+.student-status-trigger:hover{background:transparent;color:inherit}
+.student-status-trigger:disabled{opacity:1;cursor:default}
+.student-status-trigger:enabled .student-status-name{text-decoration:underline;text-underline-offset:3px}
+.student-status-name{display:block;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.student-status-dot{
+  width:8px;
+  height:8px;
+  flex:none;
+  border-radius:50%;
+  background:#16a34a;
+  box-shadow:0 0 6px 2px rgb(34 197 94 / .45);
+  animation:student-status-glow 2s ease-in-out infinite;
+}
+@keyframes student-status-glow{
+  0%,100%{box-shadow:0 0 2px 0 rgb(34 197 94 / .25)}
+  25%,75%{box-shadow:0 0 6px 2px rgb(34 197 94 / .45)}
+  50%{box-shadow:0 0 10px 4px rgb(34 197 94 / .65)}
+}
+@media (max-width:720px){
+  .topbar{gap:6px;padding-inline:12px}
+  .topbar .brand{flex-shrink:0}
+  .topbar .spacer{display:none}
+  .student-status{margin-left:auto;gap:4px}
+}
+@media (prefers-reduced-motion:reduce){
+  .student-status-dot{animation:none}
+}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to learning content</a>
+<header class="topbar"><button type="button" id="menu" class="menu-button secondary" aria-expanded="false" aria-controls="sidebar">Menu</button><a class="brand" href="#overview">BCA · C Programming</a><span class="spacer"></span><span class="muted">Unit 3 · Input and Output</span><button class="secondary print-button" id="print" type="button">Print lesson</button><span class="student-status ph-no-capture"><span class="student-status-dot" aria-hidden="true"></span><button class="student-status-trigger" id="header-name-trigger" type="button" aria-haspopup="dialog" aria-controls="student-name-dialog" disabled><bdi class="student-status-name" id="header-student-name">Guest</bdi></button></span></header>
+<div class="shell">
+<aside class="sidebar" id="sidebar">
+  <div class="progressbox">
+    <strong>Learning progress</strong>
+    <progress id="progress" max="6" value="0" aria-label="Lessons studied"></progress>
+    <div id="progress-text">0 of 6 lessons studied</div>
+    <small id="progress-score"></small>
+    <small id="storage-note" hidden>Browser storage is unavailable. Progress may be lost on reload.</small>
+  </div>
+  <nav aria-label="Table of contents">
+    <h2>Table of contents</h2>
+    <a href="index.html">← All units</a>
+<a href="#overview" data-nav="overview">Unit overview</a>
+<a href="#io-operations" data-nav="io-operations"><span class="nav-no">01</span><span>Input and output operations</span><span class="nav-check" aria-hidden="true"></span></a>
+<a href="#conversion-specifications" data-nav="conversion-specifications"><span class="nav-no">02</span><span>Conversion specifications</span><span class="nav-check" aria-hidden="true"></span></a>
+<a href="#formatted-io" data-nav="formatted-io"><span class="nav-no">03</span><span>Formatted input and output</span><span class="nav-check" aria-hidden="true"></span></a>
+<a href="#printf-scanf" data-nav="printf-scanf"><span class="nav-no">04</span><span>printf() and scanf()</span><span class="nav-check" aria-hidden="true"></span></a>
+<a href="#unformatted-io" data-nav="unformatted-io"><span class="nav-no">05</span><span>Unformatted input and output</span><span class="nav-check" aria-hidden="true"></span></a>
+<a href="#character-string-io" data-nav="character-string-io"><span class="nav-no">06</span><span>Character and string functions</span><span class="nav-check" aria-hidden="true"></span></a>
+<a href="#reference" data-nav="reference">Quick reference</a>
+<a href="#practice" data-nav="practice">Assignment</a>
+<a href="#final-review" data-nav="final-review">Final review</a>
+  </nav>
+</aside>
+<div class="mobile-backdrop" id="backdrop" aria-hidden="true"></div>
+<main id="main" tabindex="-1">
+<noscript><p class="noscript">All lessons are shown below. Quizzes, demonstrations and progress tracking require JavaScript.</p></noscript>
+<section class="page" id="overview" aria-labelledby="unit-title">
+<header class="lesson-heading" id="notes">
+  <p class="eyebrow">BCA · First semester · Unit 3</p>
+  <h1 id="unit-title">Input and Output</h1>
+  <p class="muted">Purbanchal University · BCA104CO</p>
+</header>
+<p>Learn how C programs read data and display results. Start with standard streams, then practise using formatted input and output, characters and strings.</p>
+<div class="stats">
+  <div class="stat"><strong>6</strong><span>Lessons</span></div>
+  <div class="stat"><strong>40</strong><span>Scored quiz questions</span></div>
+  <div class="stat"><strong>4 hrs</strong><span>Planned classroom time</span></div>
+</div>
+<div class="actions">
+  <a class="button" href="#io-operations">Start learning →</a>
+  <a class="button secondary" href="index.html">← All units</a>
+</div>
+<section class="objectives" aria-labelledby="unit-objectives">
+  <h2 id="unit-objectives">Learning objectives</h2>
+  <p>After completing this unit, students should be able to:</p><ul><li>Explain input, output and standard streams.</li><li>Choose the correct format specifiers for common C data types.</li><li>Use printf() and scanf() for formatted input and output.</li><li>Read and display characters and strings using standard library functions.</li><li>Identify common input/output errors and write simple working programs.</li></ul>
+</section>
+<h2>How to study</h2>
+<ol>
+  <li>Read each lesson and follow its worked examples.</li>
+  <li>Try the demonstration and the practice questions.</li>
+  <li>Take the quiz, read the feedback, and mark the lesson as studied.</li>
+  <li>Use the quick reference, assignment and final review to revise.</li>
+</ol>
+<p class="muted">Examples use standard C17. The demonstrations show selected samples of C input and output. Use numeric input within the range of the variable’s type in the <code>scanf</code> examples.</p>
+<h2>Your progress</h2>
+<div class="stats">
+  <div class="stat"><strong id="overview-count">0/6</strong><span>Lessons studied</span></div>
+  <div class="stat"><strong id="overview-score">0/30</strong><span>Best lesson quiz marks</span></div>
+  <div class="stat"><strong id="final-best">Not attempted</strong><span>Best final review</span></div>
+</div>
+<p class="muted">Progress and best scores are saved in this browser when storage is available.</p>
+<div class="actions"><button class="secondary" id="reset-progress" type="button">Reset Unit 3 progress</button></div>
+<h2>Lessons and review</h2>
+<div class="overview-list">
+<a class="overview-item" href="#io-operations"><span class="nav-no">01</span><span><strong>Input and output operations</strong><small>Syllabus 3.1 · 5 quiz questions</small></span><span class="overview-status" data-overview="io-operations">Not studied</span></a>
+<a class="overview-item" href="#conversion-specifications"><span class="nav-no">02</span><span><strong>Conversion specifications</strong><small>Syllabus 3.2 · 5 quiz questions</small></span><span class="overview-status" data-overview="conversion-specifications">Not studied</span></a>
+<a class="overview-item" href="#formatted-io"><span class="nav-no">03</span><span><strong>Formatted input and output</strong><small>Syllabus 3.3 · 5 quiz questions</small></span><span class="overview-status" data-overview="formatted-io">Not studied</span></a>
+<a class="overview-item" href="#printf-scanf"><span class="nav-no">04</span><span><strong>printf() and scanf()</strong><small>Syllabus 3.4 · 5 quiz questions</small></span><span class="overview-status" data-overview="printf-scanf">Not studied</span></a>
+<a class="overview-item" href="#unformatted-io"><span class="nav-no">05</span><span><strong>Unformatted input and output</strong><small>Syllabus 3.5 · 5 quiz questions</small></span><span class="overview-status" data-overview="unformatted-io">Not studied</span></a>
+<a class="overview-item" href="#character-string-io"><span class="nav-no">06</span><span><strong>Character and string functions</strong><small>Syllabus 3.6 · 5 quiz questions</small></span><span class="overview-status" data-overview="character-string-io">Not studied</span></a>
+<a class="overview-item" href="#reference"><strong>Quick reference</strong><span class="overview-status">Review I/O functions →</span></a>
+<a class="overview-item" href="#practice"><strong>Practice and assignment</strong><span class="overview-status">12 written questions →</span></a>
+<a class="overview-item" href="#final-review"><strong>Final review</strong><span class="overview-status">10 quiz questions →</span></a>
+</div>
+</section>
+
+<article class="lesson page" id="io-operations" aria-labelledby="heading-io-operations">
+<header class="lesson-heading" id="s1">
+  <p class="eyebrow">Lesson 1 of 6 · Syllabus 3.1</p>
+  <h1 id="heading-io-operations">Input and output operations</h1>
+  <p class="muted">Unit 3 · Input and Output</p>
+</header>
+<section class="objectives" aria-labelledby="objectives-io-operations">
+  <h2 id="objectives-io-operations">Learning objectives</h2>
+  <ul>
+<li>Define input, processing and output.</li>
+<li>Identify the three standard streams.</li>
+<li>Trace an input–process–output example.</li>
+  </ul>
+</section>
+<div class="lesson-text">
+<p>Input is the data given to a program. Output is the information produced by a program after processing the data.</p>
+<h2>Input, processing and output</h2>
+<div class="chips" aria-label="Input then processing then output"><span class="chip"><strong>Input</strong><small>Length = 12, breadth = 8</small></span><span class="chip"><strong>Processing</strong><small>Area = length × breadth</small></span><span class="chip"><strong>Output</strong><small>Area = 96</small></span></div>
+<p>C provides input and output functions through the standard input/output library. The header file <code>&lt;stdio.h&gt;</code> declares these functions. Input and output are often called <strong>I/O operations</strong>.</p>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Standard stream table"><table><thead><tr><th scope="col">Standard stream</th><th scope="col">Purpose</th><th scope="col">Usual device</th></tr></thead><tbody><tr><td><code>stdin</code></td><td>Standard input</td><td>Keyboard</td></tr><tr><td><code>stdout</code></td><td>Standard output</td><td>Screen</td></tr><tr><td><code>stderr</code></td><td>Standard error output</td><td>Screen</td></tr></tbody></table></div>
+<p>A stream is a sequence of data flowing between a program and an input or output source. These streams can also be redirected to files or other sources.</p>
+<h2>Example: Calculate the area of a rectangle</h2>
+<pre><code class="language-c">#include &lt;stdio.h&gt;
+
+int main(void)
+{
+    int length, breadth, area;
+    printf(&quot;Enter length and breadth: &quot;);
+    if (scanf(&quot;%d %d&quot;, &amp;length, &amp;breadth) != 2) {
+        printf(&quot;Invalid input.\n&quot;);
+        return 1;
+    }
+    if (length &lt; 1 || length &gt; 100 || breadth &lt; 1 || breadth &gt; 100) {
+        puts(&quot;Use dimensions from 1 to 100.&quot;);
+        return 1;
+    }
+    area = length * breadth;
+    printf(&quot;Area = %d\n&quot;, area);
+    return 0;
+}
+</code></pre>
+<p class="muted">Sample run</p>
+<pre><code class="language-text">Enter length and breadth: 12 8
+Area = 96
+</code></pre>
+<p>Here, <code>scanf()</code> reads the two integers, the multiplication performs the processing and <code>printf()</code> displays the result. The first <code>if</code> checks that both inputs were read successfully. The second limits the dimensions to 1 through 100 so the product fits in an <code>int</code>. Detailed input checking is covered in topic 3.4.</p>
+</div>
+<section class="learning-panel" aria-labelledby="io-operations-example-heading">
+  <h2 id="io-operations-example-heading">Trace the area calculation</h2>
+  <p>Choose a sample to see what happens.</p>
+  <div class="field-grid">
+    <label for="io-operations-example">Rectangle dimensions
+      <select id="io-operations-example" aria-controls="io-operations-result">
+      <option data-output="Input: 12 and 8&#10;Process: 12 × 8&#10;Output: Area = 96">12 by 8</option>
+      <option data-output="Input: 5 and 6&#10;Process: 5 × 6&#10;Output: Area = 30">5 by 6</option>
+      <option data-output="Input: 12 and X&#10;scanf assigns only one integer.&#10;Output: Invalid input.">12 and X</option>
+      </select>
+    </label>
+  </div>
+  <pre class="result" id="io-operations-result" role="status">Input: 12 and 8
+Process: 12 × 8
+Output: Area = 96</pre>
+</section>
+<section class="practice-section" aria-labelledby="practice-io-operations">
+  <h2 id="practice-io-operations">Try yourself</h2>
+  <p>Try each question before opening the worked answer.</p>
+<details class="practice">
+  <summary>Identify the input, processing and output when a program adds 7 and 9.</summary>
+  <div class="practice-answer"><p>The input is 7 and 9. The processing step adds them. The output is 16.</p></div>
+</details>
+<details class="practice">
+  <summary>Which stream is intended for diagnostic messages?</summary>
+  <div class="practice-answer"><p>Use <code>stderr</code> for diagnostics. This keeps those messages separate from ordinary results on <code>stdout</code>.</p></div>
+</details>
+</section>
+<section class="quiz-section" aria-labelledby="quiz-io-operations">
+  <h2 id="quiz-io-operations">Check your understanding</h2>
+<form class="quiz" data-quiz="io-operations">
+<p class="muted">5 questions · 1 mark each · No negative marking</p>
+<fieldset data-q="0">
+  <legend><span class="qnum">1.</span> Which header declares the standard I/O functions?</legend>
+  <label class="option"><input type="radio" name="io-operations-q0" value="0"><span>&lt;stdlib.h&gt;</span></label>
+  <label class="option"><input type="radio" name="io-operations-q0" value="1"><span>&lt;stdio.h&gt;</span></label>
+  <label class="option"><input type="radio" name="io-operations-q0" value="2"><span>&lt;string.h&gt;</span></label>
+  <label class="option"><input type="radio" name="io-operations-q0" value="3"><span>&lt;limits.h&gt;</span></label>
+  <p class="feedback" hidden></p>
+</fieldset>
+<fieldset data-q="1">
+  <legend><span class="qnum">2.</span> Which standard stream supplies input to getchar()?</legend>
+  <label class="option"><input type="radio" name="io-operations-q1" value="0"><span>stdout</span></label>
+  <label class="option"><input type="radio" name="io-operations-q1" value="1"><span>stderr</span></label>
+  <label class="option"><input type="radio" name="io-operations-q1" value="2"><span>stdin</span></label>
+  <label class="option"><input type="radio" name="io-operations-q1" value="3"><span>EOF</span></label>
+  <p class="feedback" hidden></p>
+</fieldset>
+<fieldset data-q="2">
+  <legend><span class="qnum">3.</span> Where does printf send its output?</legend>
+  <label class="option"><input type="radio" name="io-operations-q2" value="0"><span>stdout</span></label>
+  <label class="option"><input type="radio" name="io-operations-q2" value="1"><span>stdin</span></label>
+  <label class="option"><input type="radio" name="io-operations-q2" value="2"><span>stderr</span></label>
+  <label class="option"><input type="radio" name="io-operations-q2" value="3"><span>The C source file</span></label>
+  <p class="feedback" hidden></p>
+</fieldset>
+<fieldset data-q="3">
+  <legend><span class="qnum">4.</span> Which is an example of processing?</legend>
+  <label class="option"><input type="radio" name="io-operations-q3" value="0"><span>Typing a length</span></label>
+  <label class="option"><input type="radio" name="io-operations-q3" value="1"><span>Displaying an area</span></label>
+  <label class="option"><input type="radio" name="io-operations-q3" value="2"><span>Reading a breadth</span></label>
+  <label class="option"><input type="radio" name="io-operations-q3" value="3"><span>Multiplying length by breadth</span></label>
+  <p class="feedback" hidden></p>
+</fieldset>
+<fieldset data-q="4">
+  <legend><span class="qnum">5.</span> What is a stream in C I/O?</legend>
+  <label class="option"><input type="radio" name="io-operations-q4" value="0"><span>A conversion specifier</span></label>
+  <label class="option"><input type="radio" name="io-operations-q4" value="1"><span>A sequence of data read from or written to a source or destination</span></label>
+  <label class="option"><input type="radio" name="io-operations-q4" value="2"><span>A header file</span></label>
+  <label class="option"><input type="radio" name="io-operations-q4" value="3"><span>A numeric data type</span></label>
+  <p class="feedback" hidden></p>
+</fieldset>
+<div class="actions"><button type="submit">Check answers</button><button type="button" class="secondary quiz-reset">Retry quiz</button></div>
+<p class="quiz-result" role="status" hidden></p>
+</form>
+</section>
+<div class="complete-panel">
+  <label class="check-line"><input type="checkbox" data-complete="io-operations"> Mark this lesson as studied</label>
+  <small class="muted">Saved in this browser.</small>
+</div>
+<nav class="lesson-navigation" aria-label="Lesson navigation">
+  <a class="button secondary" href="#overview">← Unit overview</a>
+  <a class="button" href="#conversion-specifications">Next topic →</a>
+</nav>
+</article>
+
+<article class="lesson page" id="conversion-specifications" aria-labelledby="heading-conversion-specifications">
+<header class="lesson-heading" id="s2">
+  <p class="eyebrow">Lesson 2 of 6 · Syllabus 3.2</p>
+  <h1 id="heading-conversion-specifications">Conversion specifications</h1>
+  <p class="muted">Unit 3 · Input and Output</p>
+</header>
+<section class="objectives" aria-labelledby="objectives-conversion-specifications">
+  <h2 id="objectives-conversion-specifications">Learning objectives</h2>
+  <ul>
+<li>Recognize the parts of a conversion specification.</li>
+<li>Choose format specifiers that match the data type.</li>
+<li>Explain the roles of width, precision and escape sequences.</li>
+  </ul>
+</section>
+<div class="lesson-text">
+<p>A conversion specification is a special part of a format string that tells an input or output function how to read or display a value.</p>
+<p>It usually begins with the percent sign (<code>%</code>) and ends with a conversion character, such as <code>d</code> or <code>f</code>. The term format specifier is commonly used for forms such as <code>%d</code>, <code>%f</code> and <code>%s</code>.</p>
+<h2>Common format specifiers</h2>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Specifier table"><table><thead><tr><th scope="col">Specifier</th><th scope="col">Meaning / type</th><th scope="col">printf() argument</th><th scope="col">scanf() argument</th></tr></thead><tbody><tr><td><code>%d</code></td><td>Signed decimal integer</td><td><code>int</code></td><td><code>int *</code></td></tr><tr><td><code>%u</code></td><td>Unsigned decimal integer</td><td><code>unsigned int</code></td><td><code>unsigned int *</code></td></tr><tr><td><code>%f</code></td><td>Floating-point decimal</td><td><code>double</code> (float is promoted)</td><td><code>float *</code></td></tr><tr><td><code>%lf</code></td><td>Floating-point decimal</td><td>Same as %f in modern C</td><td><code>double *</code></td></tr><tr><td><code>%Lf</code></td><td>Long double</td><td><code>long double</code></td><td><code>long double *</code></td></tr><tr><td><code>%c</code></td><td>Single character</td><td><code>int</code> (char is promoted)</td><td><code>char *</code></td></tr><tr><td><code>%s</code></td><td>String</td><td>Character array / pointer</td><td>Writable character array (use width)</td></tr><tr><td><code>%ld</code></td><td>Long integer</td><td><code>long</code></td><td><code>long *</code></td></tr><tr><td><code>%lld</code></td><td>Long long integer</td><td><code>long long</code></td><td><code>long long *</code></td></tr><tr><td><code>%x</code></td><td>Hexadecimal integer</td><td><code>unsigned int</code></td><td><code>unsigned int *</code></td></tr><tr><td><code>%o</code></td><td>Octal integer</td><td><code>unsigned int</code></td><td><code>unsigned int *</code></td></tr><tr><td><code>%e</code></td><td>Scientific notation</td><td><code>double</code></td><td><code>float *</code></td></tr><tr><td><code>%%</code></td><td>Literal percent sign</td><td>No argument</td><td>No argument</td></tr></tbody></table></div>
+<aside class="notice"><strong>Remember:</strong> For <code>scanf()</code>, use <code>%f</code> for a float and <code>%lf</code> for a double. For <code>printf()</code>, use <code>%f</code> for both. A float argument is automatically promoted to double when passed to printf.</aside>
+<h2>Structure of a printf conversion specification</h2>
+<pre><code class="language-text">% [flags] [width] [.precision] [length] conversion</code></pre>
+<p>The square brackets indicate optional parts; do not type the brackets. For example, in <code>%8.2f</code>, 8 is the minimum field width, 2 is the number of digits after the decimal point and f is the conversion character.</p>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Example table"><table><thead><tr><th scope="col">Example</th><th scope="col">Meaning</th><th scope="col">Sample output</th></tr></thead><tbody><tr><td><code>%5d</code></td><td>Minimum width of 5 characters</td><td><code class="space">   42</code></td></tr><tr><td><code>%-5d</code></td><td>Left-align in a field of width 5</td><td><code class="space">42   </code></td></tr><tr><td><code>%05d</code></td><td>Pad with leading zeros</td><td><code>00042</code></td></tr><tr><td><code>%.2f</code></td><td>Two digits after decimal point</td><td><code>12.35</code></td></tr><tr><td><code>%8.2f</code></td><td>Minimum width 8 and two decimal places</td><td><code class="space">   12.35</code></td></tr><tr><td><code>%.4s</code></td><td>Display at most 4 characters</td><td><code>Comp</code></td></tr><tr><td><code>%+d</code></td><td>Display the sign</td><td><code>+42</code></td></tr></tbody></table></div>
+<p>Field width in printf is a minimum, not a maximum. If the value is longer, printf displays the complete value. For scanf, a field width limits how many characters may be consumed by that conversion. For example, <code>%19s</code> reads at most 19 characters and adds the null character.</p>
+<h2>Escape sequences used in output</h2>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Escape sequence table"><table><thead><tr><th scope="col">Escape sequence</th><th scope="col">Purpose</th></tr></thead><tbody><tr><td><code>\n</code></td><td>New line</td></tr><tr><td><code>\t</code></td><td>Horizontal tab</td></tr><tr><td><code>\\</code></td><td>Backslash</td></tr><tr><td><code>\"</code></td><td>Double quotation mark</td></tr><tr><td><code>\0</code></td><td>Null character (marks end of a C string)</td></tr></tbody></table></div>
+<aside class="notice"><strong>Remember:</strong> An escape sequence such as <code>\n</code> is not a format specifier. It represents a special character in a C string or character literal.</aside>
+</div>
+<section class="learning-panel" aria-labelledby="conversion-specifications-example-heading">
+  <h2 id="conversion-specifications-example-heading">Compare conversions</h2>
+  <p>Choose a sample to see what happens.</p>
+  <div class="field-grid">
+    <label for="conversion-specifications-example">Conversion to try
+      <select id="conversion-specifications-example" aria-controls="conversion-specifications-result">
+      <option data-output="[   42]&#10;The field is at least five characters wide.">printf with [%5d] and 42</option>
+      <option data-output="[42   ]&#10;The minus flag left-aligns the integer.">printf with [%-5d] and 42</option>
+      <option data-output="[7.50]&#10;The precision gives two digits after the decimal point.">printf with [%.2f] and 7.5</option>
+      </select>
+    </label>
+  </div>
+  <pre class="result" id="conversion-specifications-result" role="status">[   42]
+The field is at least five characters wide.</pre>
+</section>
+<section class="practice-section" aria-labelledby="practice-conversion-specifications">
+  <h2 id="practice-conversion-specifications">Try yourself</h2>
+  <p>Try each question before opening the worked answer.</p>
+<details class="practice">
+  <summary>Explain the 8 and 2 in <code>printf("%8.2f", 7.5);</code>.</summary>
+  <div class="practice-answer"><p>8 is the minimum field width. 2 is the number of digits after the decimal point. The output is <code>7.50</code> preceded by four spaces.</p></div>
+</details>
+<details class="practice">
+  <summary>Choose <code>scanf</code> conversions for <code>float x</code> and <code>double y</code>.</summary>
+  <div class="practice-answer"><p>Use <code>%f</code> with <code>&amp;x</code> and <code>%lf</code> with <code>&amp;y</code>.</p></div>
+</details>
+</section>
+<section class="quiz-section" aria-labelledby="quiz-conversion-specifications">
+  <h2 id="quiz-conversion-specifications">Check your understanding</h2>
+<form class="quiz" data-quiz="conversion-specifications">
+<p class="muted">5 questions · 1 mark each · No negative marking</p>
+<fieldset data-q="0">
+  <legend><span class="qnum">1.</span> Which conversion prints an int in decimal with printf?</legend>
+  <label class="option"><input type="radio" name="conversion-specifications-q0" value="0"><span>%s</span></label>
+  <label class="option"><input type="radio" name="conversion-specifications-q0" value="1"><span>%c</span></label>
+  <label class="option"><input type="radio" name="conversion-specifications-q0" value="2"><span>%d</span></label>
+  <label class="option"><input type="radio" name="conversion-specifications-q0" value="3"><span>%f</span></label>
+  <p class="feedback" hidden></p>
+</fieldset>
+<fieldset data-q="1">
+  <legend><span class="qnum">2.</span> What does the 2 in %.2f specify for printf?</legend>
+  <label class="option"><input type="radio" name="conversion-specifications-q1" value="0"><span>Width</span></label>
+  <label class="option"><input type="radio" name="conversion-specifications-q1" value="1"><span>Digits after the decimal point</span></label>
+  <label class="option"><input type="radio" name="conversion-specifications-q1" value="2"><span>Length of the input array</span></label>
+  <label class="option"><input type="radio" name="conversion-specifications-q1" value="3"><span>Number of arguments</span></label>
+  <p class="feedback" hidden></p>
+</fieldset>
+<fieldset data-q="2">
+  <legend><span class="qnum">3.</span> Which conversion should scanf use with a pointer to double?</legend>
+  <label class="option"><input type="radio" name="conversion-specifications-q2" value="0"><span>%d</span></label>
+  <label class="option"><input type="radio" name="conversion-specifications-q2" value="1"><span>%f</span></label>
+  <label class="option"><input type="radio" name="conversion-specifications-q2" value="2"><span>%c</span></label>
+  <label class="option"><input type="radio" name="conversion-specifications-q2" value="3"><span>%lf</span></label>
+  <p class="feedback" hidden></p>
+</fieldset>
+<fieldset data-q="3">
+  <legend><span class="qnum">4.</span> What does the 5 in printf&#x27;s %5d specify?</legend>
+  <label class="option"><input type="radio" name="conversion-specifications-q3" value="0"><span>The minimum field width</span></label>
+  <label class="option"><input type="radio" name="conversion-specifications-q3" value="1"><span>The maximum field width</span></label>
+  <label class="option"><input type="radio" name="conversion-specifications-q3" value="2"><span>The number of decimal places</span></label>
+  <label class="option"><input type="radio" name="conversion-specifications-q3" value="3"><span>The greatest integer allowed</span></label>
+  <p class="feedback" hidden></p>
+</fieldset>
+<fieldset data-q="4">
+  <legend><span class="qnum">5.</span> What does \n represent inside a C string literal?</legend>
+  <label class="option"><input type="radio" name="conversion-specifications-q4" value="0"><span>The digit count</span></label>
+  <label class="option"><input type="radio" name="conversion-specifications-q4" value="1"><span>A tab</span></label>
+  <label class="option"><input type="radio" name="conversion-specifications-q4" value="2"><span>A newline character</span></label>
+  <label class="option"><input type="radio" name="conversion-specifications-q4" value="3"><span>A literal percent sign</span></label>
+  <p class="feedback" hidden></p>
+</fieldset>
+<div class="actions"><button type="submit">Check answers</button><button type="button" class="secondary quiz-reset">Retry quiz</button></div>
+<p class="quiz-result" role="status" hidden></p>
+</form>
+</section>
+<div class="complete-panel">
+  <label class="check-line"><input type="checkbox" data-complete="conversion-specifications"> Mark this lesson as studied</label>
+  <small class="muted">Saved in this browser.</small>
+</div>
+<nav class="lesson-navigation" aria-label="Lesson navigation">
+  <a class="button secondary" href="#io-operations">← Previous topic</a>
+  <a class="button" href="#formatted-io">Next topic →</a>
+</nav>
+</article>
+
+<article class="lesson page" id="formatted-io" aria-labelledby="heading-formatted-io">
+<header class="lesson-heading" id="s3">
+  <p class="eyebrow">Lesson 3 of 6 · Syllabus 3.3</p>
+  <h1 id="heading-formatted-io">Formatted input and output</h1>
+  <p class="muted">Unit 3 · Input and Output</p>
+</header>
+<section class="objectives" aria-labelledby="objectives-formatted-io">
+  <h2 id="objectives-formatted-io">Learning objectives</h2>
+  <ul>
+<li>Explain what a format string controls.</li>
+<li>Lay out text and amounts using field width and precision.</li>
+<li>Match each conversion to its argument.</li>
+  </ul>
+</section>
+<div class="lesson-text">
+<p>Formatted I/O reads or displays data according to a format string. It is useful when working with different data types or when output must have a particular layout.</p>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Operation table"><table><thead><tr><th scope="col">Operation</th><th scope="col">Function</th><th scope="col">Example</th></tr></thead><tbody><tr><td>Formatted input</td><td><code>scanf()</code></td><td><code>scanf("%d", &amp;age);</code></td></tr><tr><td>Formatted output</td><td><code>printf()</code></td><td><code>printf("%d", age);</code></td></tr></tbody></table></div>
+<h2>Example: Display a small bill</h2>
+<pre><code class="language-c">#include &lt;stdio.h&gt;
+
+int main(void)
+{
+    int quantity = 3;
+    double price = 125.50;
+    double total = quantity * price;
+    printf(&quot;%-12s %10s\n&quot;, &quot;Item&quot;, &quot;Amount&quot;);
+    printf(&quot;%-12s %10.2f\n&quot;, &quot;Notebook&quot;, total);
+    printf(&quot;Quantity: %d\n&quot;, quantity);
+    return 0;
+}
+</code></pre>
+<p class="muted">Sample run</p>
+<pre><code class="language-text">Item             Amount
+Notebook         376.50
+Quantity: 3
+</code></pre>
+<p>The string format <code>%-12s</code> left-aligns the item name. The format <code>%10.2f</code> right-aligns the amount in a field of at least ten characters with two decimal places.</p>
+<h2>Formatted input with different types</h2>
+<p>This fragment goes inside a function in a file that includes <code>&lt;stdio.h&gt;</code>.</p>
+<pre><code class="language-c">int roll;
+float marks;
+char grade;
+/* Read integer, float and character */
+if (scanf(&quot;%d %f %c&quot;, &amp;roll, &amp;marks, &amp;grade) == 3) {
+    printf(&quot;Roll: %d, Marks: %.2f, Grade: %c\n&quot;,
+           roll, marks, grade);
+}
+</code></pre>
+<p class="muted">Sample run</p>
+<pre><code class="language-text">12 78.5 B
+Roll: 12, Marks: 78.50, Grade: B
+</code></pre>
+<p>The order of the format specifiers must match the order and data types of the arguments. Spaces in a scanf format match zero or more whitespace characters in the input.</p>
+</div>
+<section class="learning-panel" aria-labelledby="formatted-io-example-heading">
+  <h2 id="formatted-io-example-heading">Trace a formatted bill</h2>
+  <p>Choose a sample to see what happens.</p>
+  <div class="field-grid">
+    <label for="formatted-io-example">Purchase
+      <select id="formatted-io-example" aria-controls="formatted-io-result">
+      <option data-output="Notebook         376.50&#10;Quantity: 3">3 notebooks at 125.50 each</option>
+      <option data-output="Notebook         125.50&#10;Quantity: 1">1 notebook at 125.50</option>
+      <option data-output="Pen               41.00&#10;Quantity: 4">4 pens at 10.25 each</option>
+      </select>
+    </label>
+  </div>
+  <pre class="result" id="formatted-io-result" role="status">Notebook         376.50
+Quantity: 3</pre>
+</section>
+<section class="practice-section" aria-labelledby="practice-formatted-io">
+  <h2 id="practice-formatted-io">Try yourself</h2>
+  <p>Try each question before opening the worked answer.</p>
+<details class="practice">
+  <summary>Choose a <code>printf</code> conversion to show a bill amount with two decimal places.</summary>
+  <div class="practice-answer"><p>Use <code>%.2f</code>. For example, 41.0 displays as <code>41.00</code>.</p></div>
+</details>
+<details class="practice">
+  <summary>Which variables are assigned when <code>scanf("%d %f %c", &amp;roll, &amp;marks, &amp;grade)</code> reads <code>12 78.5 B</code>?</summary>
+  <div class="practice-answer"><p><code>roll</code> becomes 12, <code>marks</code> becomes 78.5, and <code>grade</code> becomes <code>'B'</code>. The function returns 3.</p></div>
+</details>
+</section>
+<section class="quiz-section" aria-labelledby="quiz-formatted-io">
+  <h2 id="quiz-formatted-io">Check your understanding</h2>
+<form class="quiz" data-quiz="formatted-io">
+<p class="muted">5 questions · 1 mark each · No negative marking</p>
+<fieldset data-q="0">
+  <legend><span class="qnum">1.</span> What makes printf a formatted output function?</legend>
+  <label class="option"><input type="radio" name="formatted-io-q0" value="0"><span>It needs output on a new line.</span></label>
+  <label class="option"><input type="radio" name="formatted-io-q0" value="1"><span>It always prints a number.</span></label>
+  <label class="option"><input type="radio" name="formatted-io-q0" value="2"><span>It stores input in variables.</span></label>
+  <label class="option"><input type="radio" name="formatted-io-q0" value="3"><span>It applies conversions in a format string.</span></label>
+  <p class="feedback" hidden></p>
+</fieldset>
+<fieldset data-q="1">
+  <legend><span class="qnum">2.</span> What does printf(&quot;%.2f&quot;, 4.5) display?</legend>
+  <label class="option"><input type="radio" name="formatted-io-q1" value="0"><span>4.50</span></label>
+  <label class="option"><input type="radio" name="formatted-io-q1" value="1"><span>4.5</span></label>
+  <label class="option"><input type="radio" name="formatted-io-q1" value="2"><span>4.500000</span></label>
+  <label class="option"><input type="radio" name="formatted-io-q1" value="3"><span>04.5</span></label>
+  <p class="feedback" hidden></p>
+</fieldset>
+<fieldset data-q="2">
+  <legend><span class="qnum">3.</span> Which conversion left-aligns a name in a field of at least 12 characters?</legend>
+  <label class="option"><input type="radio" name="formatted-io-q2" value="0"><span>%12s</span></label>
+  <label class="option"><input type="radio" name="formatted-io-q2" value="1"><span>%.12s</span></label>
+  <label class="option"><input type="radio" name="formatted-io-q2" value="2"><span>%-12s</span></label>
+  <label class="option"><input type="radio" name="formatted-io-q2" value="3"><span>%12d</span></label>
+  <p class="feedback" hidden></p>
+</fieldset>
+<fieldset data-q="3">
+  <legend><span class="qnum">4.</span> Which argument order matches printf(&quot;%d %c&quot;, ...)?</legend>
+  <label class="option"><input type="radio" name="formatted-io-q3" value="0"><span>A string, then an integer</span></label>
+  <label class="option"><input type="radio" name="formatted-io-q3" value="1"><span>An integer, then a character</span></label>
+  <label class="option"><input type="radio" name="formatted-io-q3" value="2"><span>A character, then a string</span></label>
+  <label class="option"><input type="radio" name="formatted-io-q3" value="3"><span>A floating-point value, then an integer</span></label>
+  <p class="feedback" hidden></p>
+</fieldset>
+<fieldset data-q="4">
+  <legend><span class="qnum">5.</span> What does a space in a scanf format match?</legend>
+  <label class="option"><input type="radio" name="formatted-io-q4" value="0"><span>One space only</span></label>
+  <label class="option"><input type="radio" name="formatted-io-q4" value="1"><span>A newline only</span></label>
+  <label class="option"><input type="radio" name="formatted-io-q4" value="2"><span>One space or one tab</span></label>
+  <label class="option"><input type="radio" name="formatted-io-q4" value="3"><span>Zero or more whitespace characters</span></label>
+  <p class="feedback" hidden></p>
+</fieldset>
+<div class="actions"><button type="submit">Check answers</button><button type="button" class="secondary quiz-reset">Retry quiz</button></div>
+<p class="quiz-result" role="status" hidden></p>
+</form>
+</section>
+<div class="complete-panel">
+  <label class="check-line"><input type="checkbox" data-complete="formatted-io"> Mark this lesson as studied</label>
+  <small class="muted">Saved in this browser.</small>
+</div>
+<nav class="lesson-navigation" aria-label="Lesson navigation">
+  <a class="button secondary" href="#conversion-specifications">← Previous topic</a>
+  <a class="button" href="#printf-scanf">Next topic →</a>
+</nav>
+</article>
+
+<article class="lesson page" id="printf-scanf" aria-labelledby="heading-printf-scanf">
+<header class="lesson-heading" id="s4">
+  <p class="eyebrow">Lesson 4 of 6 · Syllabus 3.4</p>
+  <h1 id="heading-printf-scanf">printf() and scanf()</h1>
+  <p class="muted">Unit 3 · Input and Output</p>
+</header>
+<section class="objectives" aria-labelledby="objectives-printf-scanf">
+  <h2 id="objectives-printf-scanf">Learning objectives</h2>
+  <ul>
+<li>Write simple calls to both functions.</li>
+<li>Pass the correct addresses to scanf.</li>
+<li>Check scanf’s return value and handle whitespace before a character.</li>
+  </ul>
+</section>
+<div class="lesson-text">
+<p>These are standard library functions used for formatted output and input. Both are declared in stdio.h.</p>
+<p>The short code fragments below go inside a function in a file that includes <code>&lt;stdio.h&gt;</code>.</p>
+<h2>printf(): formatted output</h2>
+<pre><code class="language-text">printf("format string", arguments);</code></pre>
+<p>The format string contains ordinary text and conversion specifications. Each conversion uses the corresponding argument. The function returns the number of characters written, or a negative value if an output error occurs.</p>
+<pre><code class="language-c">int age = 19;
+double marks = 82.75;
+printf(&quot;Age: %d\nMarks: %.2f\n&quot;, age, marks);
+</code></pre>
+<p class="muted">Sample run</p>
+<pre><code class="language-text">Age: 19
+Marks: 82.75
+</code></pre>
+<h2>scanf(): formatted input</h2>
+<pre><code class="language-text">scanf("format string", addresses);</code></pre>
+<p>The format string specifies the expected input types. scanf stores the converted values in the given objects. For ordinary variables, use the address-of operator <code>&amp;</code> so scanf knows where to store the input.</p>
+<div class="chips" aria-label="Steps in reading an integer"><span class="chip"><strong>Input</strong><small>25</small></span><span class="chip"><code>scanf("%d", &amp;age)</code><small>Reads an integer</small></span><span class="chip"><strong>age</strong><small>25 is stored</small></span></div>
+<p>For a character array used as a string, use the array name without <code>&amp;</code>. The array name in this context provides the address of its first element.</p>
+<pre><code class="language-c">char name[20];
+if (scanf(&quot;%19s&quot;, name) == 1) {
+    puts(name);
+}
+</code></pre>
+<p>A character array of size 20 can store up to 19 input characters plus the terminating null character. <code>%s</code> stops at whitespace, so it cannot read a full name containing spaces in one conversion.</p>
+<h2>Return value and input checking</h2>
+<p>scanf returns the number of input items successfully matched and assigned, or EOF if an input failure occurs before the first conversion can be completed. A return value of 0 means no item was assigned because of a matching failure.</p>
+<pre><code class="language-c">#include &lt;stdio.h&gt;
+
+int main(void)
+{
+    int roll;
+    double marks;
+    printf(&quot;Enter roll number and marks: &quot;);
+    if (scanf(&quot;%d %lf&quot;, &amp;roll, &amp;marks) != 2) {
+        printf(&quot;Invalid input.\n&quot;);
+        return 1;
+    }
+    printf(&quot;Roll: %d\nMarks: %.2f\n&quot;, roll, marks);
+    return 0;
+}
+</code></pre>
+<p class="muted">Sample run</p>
+<pre><code class="language-text">Enter roll number and marks: 15 76.25
+Roll: 15
+Marks: 76.25
+</code></pre>
+<h2>Reading a character after a number</h2>
+<p>After scanf reads a number, the newline entered when the user presses Enter may remain in the input stream. The <code>%c</code> conversion does not skip whitespace automatically. Add a space before %c to skip leading whitespace when you want a non-whitespace character.</p>
+<pre><code class="language-c">int age;
+char grade;
+if (scanf(&quot;%d&quot;, &amp;age) == 1 &amp;&amp; scanf(&quot; %c&quot;, &amp;grade) == 1) {
+    printf(&quot;Age: %d, Grade: %c\n&quot;, age, grade);
+}
+</code></pre>
+<h2>Common mistakes</h2>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Common input and output mistakes"><table><thead><tr><th scope="col">Incorrect</th><th scope="col">Correct</th><th scope="col">Reason</th></tr></thead><tbody><tr><td><code>scanf("%d", age);</code></td><td><code>scanf("%d", &amp;age);</code></td><td>Pass the address of an int variable.</td></tr><tr><td><code>scanf("%f", &amp;price);</code> (price is double)</td><td><code>scanf("%lf", &amp;price);</code></td><td>Match the input type.</td></tr><tr><td><code>printf("%d", 3.5);</code></td><td><code>printf("%f", 3.5);</code></td><td>Match the output type.</td></tr><tr><td><code>scanf("%s", name);</code> (name[20])</td><td><code>scanf("%19s", name);</code></td><td>Limit input to fit in the array.</td></tr><tr><td><code>scanf("%d\n", &amp;age);</code></td><td><code>scanf("%d", &amp;age);</code></td><td>Trailing whitespace may make interactive input wait for another non-whitespace character.</td></tr></tbody></table></div>
+<aside class="notice"><strong>Remember:</strong> Mismatched argument types can cause undefined behavior. Checking scanf’s return value detects ordinary conversion failures, but it is not complete validation for every possible input (for example, an out-of-range integer).</aside>
+</div>
+<section class="learning-panel" aria-labelledby="printf-scanf-example-heading">
+  <h2 id="printf-scanf-example-heading">Check how many inputs scanf assigns</h2>
+  <p>Choose a sample to see what happens.</p>
+  <div class="field-grid">
+    <label for="printf-scanf-example">Input to scanf with %d %lf
+      <select id="printf-scanf-example" aria-controls="printf-scanf-result">
+      <option data-output="Return value: 2&#10;Both roll and marks were assigned.">15 76.25</option>
+      <option data-output="Return value: 1&#10;Only roll was assigned. The program reports invalid input.">15 absent</option>
+      <option data-output="Return value: 0&#10;No values were assigned. The program reports invalid input.">absent</option>
+      <option data-output="Return value: EOF&#10;No values were assigned. The program reports invalid input.">End of input before any data</option>
+      </select>
+    </label>
+  </div>
+  <pre class="result" id="printf-scanf-result" role="status">Return value: 2
+Both roll and marks were assigned.</pre>
+</section>
+<section class="practice-section" aria-labelledby="practice-printf-scanf">
+  <h2 id="practice-printf-scanf">Try yourself</h2>
+  <p>Try each question before opening the worked answer.</p>
+<details class="practice">
+  <summary>Correct <code>scanf("%d", roll);</code> where <code>roll</code> is an <code>int</code>.</summary>
+  <div class="practice-answer"><p>Use <code>scanf("%d", &amp;roll)</code>. Check that its return value is 1 before using <code>roll</code>.</p></div>
+</details>
+<details class="practice">
+  <summary>Why is there a leading space in <code>scanf(" %c", &amp;grade)</code>?</summary>
+  <div class="practice-answer"><p>The space tells <code>scanf</code> to skip any leading whitespace before reading the character.</p></div>
+</details>
+</section>
+<section class="quiz-section" aria-labelledby="quiz-printf-scanf">
+  <h2 id="quiz-printf-scanf">Check your understanding</h2>
+<form class="quiz" data-quiz="printf-scanf">
+<p class="muted">5 questions · 1 mark each · No negative marking</p>
+<fieldset data-q="0">
+  <legend><span class="qnum">1.</span> How do you pass an int variable n as the destination for scanf(&quot;%d&quot;, ...)?</legend>
+  <label class="option"><input type="radio" name="printf-scanf-q0" value="0"><span>&amp;n</span></label>
+  <label class="option"><input type="radio" name="printf-scanf-q0" value="1"><span>n</span></label>
+  <label class="option"><input type="radio" name="printf-scanf-q0" value="2"><span>*n</span></label>
+  <label class="option"><input type="radio" name="printf-scanf-q0" value="3"><span>sizeof n</span></label>
+  <p class="feedback" hidden></p>
+</fieldset>
+<fieldset data-q="1">
+  <legend><span class="qnum">2.</span> For scanf(&quot;%d %d&quot;, &amp;a, &amp;b), what return value shows both integers were assigned?</legend>
+  <label class="option"><input type="radio" name="printf-scanf-q1" value="0"><span>0</span></label>
+  <label class="option"><input type="radio" name="printf-scanf-q1" value="1"><span>1</span></label>
+  <label class="option"><input type="radio" name="printf-scanf-q1" value="2"><span>2</span></label>
+  <label class="option"><input type="radio" name="printf-scanf-q1" value="3"><span>EOF</span></label>
+  <p class="feedback" hidden></p>
+</fieldset>
+<fieldset data-q="2">
+  <legend><span class="qnum">3.</span> What does scanf(&quot;%d&quot;, &amp;n) return if the next input begins with a letter?</legend>
+  <label class="option"><input type="radio" name="printf-scanf-q2" value="0"><span>1</span></label>
+  <label class="option"><input type="radio" name="printf-scanf-q2" value="1"><span>0</span></label>
+  <label class="option"><input type="radio" name="printf-scanf-q2" value="2"><span>EOF</span></label>
+  <label class="option"><input type="radio" name="printf-scanf-q2" value="3"><span>The character code</span></label>
+  <p class="feedback" hidden></p>
+</fieldset>
+<fieldset data-q="3">
+  <legend><span class="qnum">4.</span> Which format reads a character after skipping leading whitespace?</legend>
+  <label class="option"><input type="radio" name="printf-scanf-q3" value="0"><span>&quot;%c&quot;</span></label>
+  <label class="option"><input type="radio" name="printf-scanf-q3" value="1"><span>&quot;%s&quot;</span></label>
+  <label class="option"><input type="radio" name="printf-scanf-q3" value="2"><span>&quot;%c &quot;</span></label>
+  <label class="option"><input type="radio" name="printf-scanf-q3" value="3"><span>&quot; %c&quot;</span></label>
+  <p class="feedback" hidden></p>
+</fieldset>
+<fieldset data-q="4">
+  <legend><span class="qnum">5.</span> Which call bounds a one-word read into char name[20]?</legend>
+  <label class="option"><input type="radio" name="printf-scanf-q4" value="0"><span>scanf(&quot;%19s&quot;, name)</span></label>
+  <label class="option"><input type="radio" name="printf-scanf-q4" value="1"><span>scanf(&quot;%20s&quot;, name)</span></label>
+  <label class="option"><input type="radio" name="printf-scanf-q4" value="2"><span>scanf(&quot;%s&quot;, name)</span></label>
+  <label class="option"><input type="radio" name="printf-scanf-q4" value="3"><span>scanf(&quot;%19s&quot;, &amp;name)</span></label>
+  <p class="feedback" hidden></p>
+</fieldset>
+<div class="actions"><button type="submit">Check answers</button><button type="button" class="secondary quiz-reset">Retry quiz</button></div>
+<p class="quiz-result" role="status" hidden></p>
+</form>
+</section>
+<div class="complete-panel">
+  <label class="check-line"><input type="checkbox" data-complete="printf-scanf"> Mark this lesson as studied</label>
+  <small class="muted">Saved in this browser.</small>
+</div>
+<nav class="lesson-navigation" aria-label="Lesson navigation">
+  <a class="button secondary" href="#formatted-io">← Previous topic</a>
+  <a class="button" href="#unformatted-io">Next topic →</a>
+</nav>
+</article>
+
+<article class="lesson page" id="unformatted-io" aria-labelledby="heading-unformatted-io">
+<header class="lesson-heading" id="s5">
+  <p class="eyebrow">Lesson 5 of 6 · Syllabus 3.5</p>
+  <h1 id="heading-unformatted-io">Unformatted input and output</h1>
+  <p class="muted">Unit 3 · Input and Output</p>
+</header>
+<section class="objectives" aria-labelledby="objectives-unformatted-io">
+  <h2 id="objectives-unformatted-io">Learning objectives</h2>
+  <ul>
+<li>Define unformatted input and output.</li>
+<li>Choose an unformatted function for a character or a string.</li>
+<li>Explain when puts and putchar add a newline.</li>
+  </ul>
+</section>
+<div class="lesson-text">
+<p>Unformatted I/O refers to functions that read or write characters and strings directly without using conversion specifications such as %d or %f.</p>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Feature table"><table><thead><tr><th scope="col">Feature</th><th scope="col">Formatted I/O</th><th scope="col">Unformatted I/O</th></tr></thead><tbody><tr><td>Format string</td><td>Uses conversion specifications</td><td>No conversion specifications</td></tr><tr><td>Data handling</td><td>Converts data between text and specified types</td><td>Handles characters or strings directly</td></tr><tr><td>Input functions</td><td><code>scanf()</code></td><td><code>getchar()</code>, <code>fgets()</code></td></tr><tr><td>Output functions</td><td><code>printf()</code></td><td><code>putchar()</code>, <code>puts()</code></td></tr><tr><td>Typical use</td><td>Numbers, tables, formatted reports</td><td>Single characters, lines of text</td></tr></tbody></table></div>
+<h2>Example: Output without a format string</h2>
+<pre><code class="language-c">#include &lt;stdio.h&gt;
+
+int main(void)
+{
+    putchar(&#x27;A&#x27;);
+    putchar(&#x27;\n&#x27;);
+    puts(&quot;Welcome to C programming.&quot;);
+    return 0;
+}
+</code></pre>
+<p class="muted">Sample run</p>
+<pre><code class="language-text">A
+Welcome to C programming.
+</code></pre>
+<p>Unlike printf, puts does not interpret percent signs as format specifiers. For example, <code>puts("100% complete");</code> prints the text followed by a newline.</p>
+</div>
+<section class="learning-panel" aria-labelledby="unformatted-io-example-heading">
+  <h2 id="unformatted-io-example-heading">Predict unformatted output</h2>
+  <p>Choose a sample to see what happens.</p>
+  <div class="field-grid">
+    <label for="unformatted-io-example">Function call
+      <select id="unformatted-io-example" aria-controls="unformatted-io-result">
+      <option data-output="A [no newline]">putchar(&#x27;A&#x27;)</option>
+      <option data-output="A [followed by a newline]">puts(&quot;A&quot;)</option>
+      <option data-output="100% complete [followed by a newline]">puts(&quot;100% complete&quot;)</option>
+      </select>
+    </label>
+  </div>
+  <pre class="result" id="unformatted-io-result" role="status">A [no newline]</pre>
+</section>
+<section class="practice-section" aria-labelledby="practice-unformatted-io">
+  <h2 id="practice-unformatted-io">Try yourself</h2>
+  <p>Try each question before opening the worked answer.</p>
+<details class="practice">
+  <summary>Write calls to display the letter <code>K</code> on its own line.</summary>
+  <div class="practice-answer"><p>Use <code>putchar('K');</code> followed by <code>putchar('\n');</code>, or use <code>puts("K");</code>.</p></div>
+</details>
+<details class="practice">
+  <summary>Choose a function to read a line into an array of known size.</summary>
+  <div class="practice-answer"><p>Use <code>fgets</code> and pass the array size. Check for <code>NULL</code> before using the string.</p></div>
+</details>
+</section>
+<section class="quiz-section" aria-labelledby="quiz-unformatted-io">
+  <h2 id="quiz-unformatted-io">Check your understanding</h2>
+<form class="quiz" data-quiz="unformatted-io">
+<p class="muted">5 questions · 1 mark each · No negative marking</p>
+<fieldset data-q="0">
+  <legend><span class="qnum">1.</span> Which is an unformatted output function?</legend>
+  <label class="option"><input type="radio" name="unformatted-io-q0" value="0"><span>printf</span></label>
+  <label class="option"><input type="radio" name="unformatted-io-q0" value="1"><span>scanf</span></label>
+  <label class="option"><input type="radio" name="unformatted-io-q0" value="2"><span>puts</span></label>
+  <label class="option"><input type="radio" name="unformatted-io-q0" value="3"><span>fgets</span></label>
+  <p class="feedback" hidden></p>
+</fieldset>
+<fieldset data-q="1">
+  <legend><span class="qnum">2.</span> Which function can read a line of text into an array with a size limit?</legend>
+  <label class="option"><input type="radio" name="unformatted-io-q1" value="0"><span>puts</span></label>
+  <label class="option"><input type="radio" name="unformatted-io-q1" value="1"><span>scanf with %d</span></label>
+  <label class="option"><input type="radio" name="unformatted-io-q1" value="2"><span>putchar</span></label>
+  <label class="option"><input type="radio" name="unformatted-io-q1" value="3"><span>fgets</span></label>
+  <p class="feedback" hidden></p>
+</fieldset>
+<fieldset data-q="2">
+  <legend><span class="qnum">3.</span> What follows the A written by putchar(&#x27;A&#x27;)?</legend>
+  <label class="option"><input type="radio" name="unformatted-io-q2" value="0"><span>An automatic newline</span></label>
+  <label class="option"><input type="radio" name="unformatted-io-q2" value="1"><span>Nothing from that call</span></label>
+  <label class="option"><input type="radio" name="unformatted-io-q2" value="2"><span>A tab</span></label>
+  <label class="option"><input type="radio" name="unformatted-io-q2" value="3"><span>A null terminator</span></label>
+  <p class="feedback" hidden></p>
+</fieldset>
+<fieldset data-q="3">
+  <legend><span class="qnum">4.</span> What does puts(&quot;100% complete&quot;) do with the percent sign?</legend>
+  <label class="option"><input type="radio" name="unformatted-io-q3" value="0"><span>Writes it as ordinary text</span></label>
+  <label class="option"><input type="radio" name="unformatted-io-q3" value="1"><span>Treats it as a formatting instruction</span></label>
+  <label class="option"><input type="radio" name="unformatted-io-q3" value="2"><span>Replaces it with a number</span></label>
+  <label class="option"><input type="radio" name="unformatted-io-q3" value="3"><span>Stops printing at it</span></label>
+  <p class="feedback" hidden></p>
+</fieldset>
+<fieldset data-q="4">
+  <legend><span class="qnum">5.</span> Which pair handles one character at a time?</legend>
+  <label class="option"><input type="radio" name="unformatted-io-q4" value="0"><span>scanf and printf</span></label>
+  <label class="option"><input type="radio" name="unformatted-io-q4" value="1"><span>fgets and puts</span></label>
+  <label class="option"><input type="radio" name="unformatted-io-q4" value="2"><span>getchar and puts</span></label>
+  <label class="option"><input type="radio" name="unformatted-io-q4" value="3"><span>getchar and putchar</span></label>
+  <p class="feedback" hidden></p>
+</fieldset>
+<div class="actions"><button type="submit">Check answers</button><button type="button" class="secondary quiz-reset">Retry quiz</button></div>
+<p class="quiz-result" role="status" hidden></p>
+</form>
+</section>
+<div class="complete-panel">
+  <label class="check-line"><input type="checkbox" data-complete="unformatted-io"> Mark this lesson as studied</label>
+  <small class="muted">Saved in this browser.</small>
+</div>
+<nav class="lesson-navigation" aria-label="Lesson navigation">
+  <a class="button secondary" href="#printf-scanf">← Previous topic</a>
+  <a class="button" href="#character-string-io">Next topic →</a>
+</nav>
+</article>
+
+<article class="lesson page" id="character-string-io" aria-labelledby="heading-character-string-io">
+<header class="lesson-heading" id="s6">
+  <p class="eyebrow">Lesson 6 of 6 · Syllabus 3.6</p>
+  <h1 id="heading-character-string-io">Character and string functions</h1>
+  <p class="muted">Unit 3 · Input and Output</p>
+</header>
+<section class="objectives" aria-labelledby="objectives-character-string-io">
+  <h2 id="objectives-character-string-io">Learning objectives</h2>
+  <ul>
+<li>Use getchar and putchar with a character.</li>
+<li>Read a line with fgets and display it with puts.</li>
+<li>Handle EOF and leftover newline characters.</li>
+  </ul>
+</section>
+<div class="lesson-text">
+<p>These four standard I/O functions are useful for reading and displaying characters and strings. All are declared in stdio.h.</p>
+<h2>3.6.1 getchar()</h2>
+<p>Reads the next character from standard input. It returns the character as an int (an unsigned char value converted to int), or EOF on end-of-file or error. Use int to store the return value so EOF can be detected.</p>
+<pre><code class="language-text">int ch = getchar();</code></pre>
+<h2>3.6.2 putchar()</h2>
+<p>Writes one character to standard output. It returns the character written as an int, or EOF if writing fails. It does not automatically add a newline.</p>
+<pre><code class="language-text">putchar(ch);</code></pre>
+<pre><code class="language-c">#include &lt;stdio.h&gt;
+
+int main(void)
+{
+    int ch;
+    printf(&quot;Enter a character: &quot;);
+    ch = getchar();
+    if (ch == EOF) {
+        return 1;
+    }
+    printf(&quot;You entered: &quot;);
+    putchar(ch);
+    putchar(&#x27;\n&#x27;);
+    return 0;
+}
+</code></pre>
+<p class="muted">Sample run</p>
+<pre><code class="language-text">Enter a character: K
+You entered: K
+</code></pre>
+<p>In a typical terminal, the user presses Enter before the character is delivered to the program. getchar reads one character at a time, including whitespace.</p>
+<h2>3.6.3 fgets()</h2>
+<p>Reads a line or part of a line from a stream into a character array. It reads at most size - 1 characters, stops after reading a newline or reaching end-of-file, and adds a null character on success. If a newline is read, it is stored in the array.</p>
+<pre><code class="language-text">fgets(array, size, stream);</code></pre>
+<p>For keyboard input, use <code>stdin</code>. The return value is the array pointer on success or NULL on failure (including end-of-file before any character is read).</p>
+<h2>3.6.4 puts()</h2>
+<p>Displays a null-terminated string on standard output and automatically adds a newline. It returns a non-negative value on success or EOF on failure.</p>
+<pre><code class="language-text">puts(string);</code></pre>
+<h2>Example: Read and display a full name</h2>
+<pre><code class="language-c">#include &lt;stdio.h&gt;
+#include &lt;string.h&gt;
+
+int main(void)
+{
+    char name[50];
+    printf(&quot;Enter your full name: &quot;);
+    if (fgets(name, sizeof name, stdin) == NULL) {
+        return 1;
+    }
+    // Remove the newline if it was stored
+    name[strcspn(name, &quot;\n&quot;)] = &#x27;\0&#x27;;
+    puts(&quot;Your name is:&quot;);
+    puts(name);
+    return 0;
+}
+</code></pre>
+<p class="muted">Sample run</p>
+<pre><code class="language-text">Enter your full name: Riya Sharma
+Your name is:
+Riya Sharma
+</code></pre>
+<p><code>strcspn()</code> finds the position of the first newline, or the end of the string if there is no newline. Replacing that position with <code>\0</code> removes the newline before puts adds its own. If the input is longer than the array can hold, fgets reads only the portion that fits and leaves the rest for later input.</p>
+<h2>scanf("%s") vs fgets()</h2>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Feature table"><table><thead><tr><th scope="col">Feature</th><th scope="col">scanf("%19s", name)</th><th scope="col">fgets(name, 20, stdin)</th></tr></thead><tbody><tr><td>Reads spaces</td><td>No (stops at whitespace)</td><td>Yes</td></tr><tr><td>Leading whitespace</td><td>Skipped</td><td>Preserved</td></tr><tr><td>Newline</td><td>Usually remains unread</td><td>Stored if read</td></tr><tr><td>Maximum stored characters</td><td>19 + null character</td><td>19 + null character</td></tr><tr><td>Best use</td><td>One word</td><td>A line of text</td></tr></tbody></table></div>
+<h2>Avoid mixing scanf and fgets without handling leftover input</h2>
+<p>After scanf reads an integer, the newline may still be waiting in stdin. If fgets is called immediately, it may read only that newline. When the next input is expected on a new line, discard the remaining characters on the current line first.</p>
+<pre><code class="language-c">#include &lt;stdio.h&gt;
+#include &lt;string.h&gt;
+
+int main(void)
+{
+    int age, ch;
+    char name[50];
+    printf(&quot;Enter age: &quot;);
+    if (scanf(&quot;%d&quot;, &amp;age) != 1) {
+        return 1;
+    }
+    // Discard the rest of the current input line
+    while ((ch = getchar()) != &#x27;\n&#x27; &amp;&amp; ch != EOF) {
+        // No operation needed
+    }
+    printf(&quot;Enter full name: &quot;);
+    if (fgets(name, sizeof name, stdin) == NULL) {
+        return 1;
+    }
+    name[strcspn(name, &quot;\n&quot;)] = &#x27;\0&#x27;;
+    printf(&quot;%s is %d years old.\n&quot;, name, age);
+    return 0;
+}
+</code></pre>
+<p class="muted">Sample run</p>
+<pre><code class="language-text">Enter age: 19
+Enter full name: Riya Sharma
+Riya Sharma is 19 years old.
+</code></pre>
+<aside class="notice"><strong>Remember:</strong> Do not use gets(): it cannot limit input and was removed from C11. Also avoid non-standard functions such as getch() for portable C programs, and do not use fflush(stdin) to clear input in standard C.</aside>
+</div>
+<section class="learning-panel" aria-labelledby="character-string-io-example-heading">
+  <h2 id="character-string-io-example-heading">Compare what input functions read</h2>
+  <p>Choose a sample to see what happens.</p>
+  <div class="field-grid">
+    <label for="character-string-io-example">Function reading Riya Sharma and Enter
+      <select id="character-string-io-example" aria-controls="character-string-io-result">
+      <option data-output="Stored text: &quot;Riya&quot;&#10;The space and the rest of the line are left unread.">scanf(&quot;%19s&quot;, name)</option>
+      <option data-output="Stored text: &quot;Riya Sharma\n&quot;&#10;The newline fits and is stored.">fgets(name, 20, stdin)</option>
+      <option data-output="Returned character: &#x27;R&#x27;&#10;The remaining input is left unread.">getchar()</option>
+      </select>
+    </label>
+  </div>
+  <pre class="result" id="character-string-io-result" role="status">Stored text: &quot;Riya&quot;
+The space and the rest of the line are left unread.</pre>
+</section>
+<section class="practice-section" aria-labelledby="practice-character-string-io">
+  <h2 id="practice-character-string-io">Try yourself</h2>
+  <p>Try each question before opening the worked answer.</p>
+<details class="practice">
+  <summary>Why should you put the return value of <code>getchar()</code> in an <code>int</code>?</summary>
+  <div class="practice-answer"><p>An <code>int</code> can represent <code>EOF</code> as well as the character values returned by <code>getchar()</code>.</p></div>
+</details>
+<details class="practice">
+  <summary>What can <code>fgets()</code> read if you call it immediately after reading a number with <code>scanf()</code>?</summary>
+  <div class="practice-answer"><p>It may read only the newline left after the number. If a new line of input is expected, consume the rest of the number’s line first, stopping on a newline or <code>EOF</code>.</p></div>
+</details>
+</section>
+<section class="quiz-section" aria-labelledby="quiz-character-string-io">
+  <h2 id="quiz-character-string-io">Check your understanding</h2>
+<form class="quiz" data-quiz="character-string-io">
+<p class="muted">5 questions · 1 mark each · No negative marking</p>
+<fieldset data-q="0">
+  <legend><span class="qnum">1.</span> Which type should store the result of getchar()?</legend>
+  <label class="option"><input type="radio" name="character-string-io-q0" value="0"><span>char</span></label>
+  <label class="option"><input type="radio" name="character-string-io-q0" value="1"><span>int</span></label>
+  <label class="option"><input type="radio" name="character-string-io-q0" value="2"><span>float</span></label>
+  <label class="option"><input type="radio" name="character-string-io-q0" value="3"><span>char *</span></label>
+  <p class="feedback" hidden></p>
+</fieldset>
+<fieldset data-q="1">
+  <legend><span class="qnum">2.</span> What happens to a newline that fgets reads before reaching its size limit?</legend>
+  <label class="option"><input type="radio" name="character-string-io-q1" value="0"><span>It is replaced with a space.</span></label>
+  <label class="option"><input type="radio" name="character-string-io-q1" value="1"><span>It is left in the stream.</span></label>
+  <label class="option"><input type="radio" name="character-string-io-q1" value="2"><span>It is discarded.</span></label>
+  <label class="option"><input type="radio" name="character-string-io-q1" value="3"><span>It is stored in the array.</span></label>
+  <p class="feedback" hidden></p>
+</fieldset>
+<fieldset data-q="2">
+  <legend><span class="qnum">3.</span> What does fgets return on success?</legend>
+  <label class="option"><input type="radio" name="character-string-io-q2" value="0"><span>The pointer to the array</span></label>
+  <label class="option"><input type="radio" name="character-string-io-q2" value="1"><span>The number of characters read</span></label>
+  <label class="option"><input type="radio" name="character-string-io-q2" value="2"><span>The first character</span></label>
+  <label class="option"><input type="radio" name="character-string-io-q2" value="3"><span>EOF</span></label>
+  <p class="feedback" hidden></p>
+</fieldset>
+<fieldset data-q="3">
+  <legend><span class="qnum">4.</span> What does puts add after the string?</legend>
+  <label class="option"><input type="radio" name="character-string-io-q3" value="0"><span>A space</span></label>
+  <label class="option"><input type="radio" name="character-string-io-q3" value="1"><span>A tab</span></label>
+  <label class="option"><input type="radio" name="character-string-io-q3" value="2"><span>A newline</span></label>
+  <label class="option"><input type="radio" name="character-string-io-q3" value="3"><span>A visible null character</span></label>
+  <p class="feedback" hidden></p>
+</fieldset>
+<fieldset data-q="4">
+  <legend><span class="qnum">5.</span> When discarding the rest of a line with getchar, when should you stop?</legend>
+  <label class="option"><input type="radio" name="character-string-io-q4" value="0"><span>Only on a space</span></label>
+  <label class="option"><input type="radio" name="character-string-io-q4" value="1"><span>On newline or EOF</span></label>
+  <label class="option"><input type="radio" name="character-string-io-q4" value="2"><span>After exactly one character</span></label>
+  <label class="option"><input type="radio" name="character-string-io-q4" value="3"><span>Only when getchar returns 0</span></label>
+  <p class="feedback" hidden></p>
+</fieldset>
+<div class="actions"><button type="submit">Check answers</button><button type="button" class="secondary quiz-reset">Retry quiz</button></div>
+<p class="quiz-result" role="status" hidden></p>
+</form>
+</section>
+<div class="complete-panel">
+  <label class="check-line"><input type="checkbox" data-complete="character-string-io"> Mark this lesson as studied</label>
+  <small class="muted">Saved in this browser.</small>
+</div>
+<nav class="lesson-navigation" aria-label="Lesson navigation">
+  <a class="button secondary" href="#unformatted-io">← Previous topic</a>
+  <a class="button" href="#reference">Quick reference →</a>
+</nav>
+</article>
+
+<section class="page" id="reference" aria-labelledby="reference-title">
+<header class="lesson-heading">
+  <p class="eyebrow">Unit 3 · Input and Output</p>
+  <h1 id="reference-title">Quick reference</h1>
+</header>
+<div class="lesson-text">
+<div class="table-scroll" tabindex="0" role="region" aria-label="Function table"><table><thead><tr><th scope="col">Function</th><th scope="col">Purpose</th><th scope="col">Return value</th></tr></thead><tbody><tr><td><code>printf()</code></td><td>Formatted output</td><td>Characters written; negative on error</td></tr><tr><td><code>scanf()</code></td><td>Formatted input</td><td>Number of successful assignments; EOF on early input failure</td></tr><tr><td><code>getchar()</code></td><td>Read one character</td><td>Character as int or EOF</td></tr><tr><td><code>putchar()</code></td><td>Write one character</td><td>Character as int or EOF</td></tr><tr><td><code>fgets()</code></td><td>Read bounded line / string</td><td>Array pointer or NULL</td></tr><tr><td><code>puts()</code></td><td>Write string and newline</td><td>Non-negative or EOF</td></tr></tbody></table></div>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Variable declaration table"><table><thead><tr><th scope="col">Variable declaration</th><th scope="col">Input</th><th scope="col">Output</th></tr></thead><tbody><tr><td><code>int n;</code></td><td><code>scanf("%d", &amp;n);</code></td><td><code>printf("%d", n);</code></td></tr><tr><td><code>float f;</code></td><td><code>scanf("%f", &amp;f);</code></td><td><code>printf("%f", f);</code></td></tr><tr><td><code>double d;</code></td><td><code>scanf("%lf", &amp;d);</code></td><td><code>printf("%f", d);</code></td></tr><tr><td><code>char c;</code></td><td><code>scanf(" %c", &amp;c);</code></td><td><code>printf("%c", c);</code></td></tr><tr><td><code>char s[20];</code></td><td><code>scanf("%19s", s);</code></td><td><code>printf("%s", s);</code></td></tr></tbody></table></div>
+<h2>Suggested four-hour teaching plan</h2>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Hour table"><table><thead><tr><th scope="col">Hour</th><th scope="col">Topics and classroom activity</th></tr></thead><tbody><tr><td>1</td><td>3.1–3.2: I/O model, streams, format specifiers and escape sequences.</td></tr><tr><td>2</td><td>3.3–3.4: Formatted I/O, printf, scanf, data type matching and input checking.</td></tr><tr><td>3</td><td>3.5–3.6: Unformatted I/O, characters, strings and newline behavior.</td></tr><tr><td>4</td><td>Practice, output tracing, debugging, comparison and revision.</td></tr></tbody></table></div>
+</div>
+<nav class="lesson-navigation" aria-label="Lesson navigation">
+  <a class="button secondary" href="#character-string-io">← Previous topic</a>
+  <a class="button" href="#practice">Assignment →</a>
+</nav>
+</section>
+
+<section class="page" id="practice" aria-labelledby="assignment-title">
+<header class="lesson-heading">
+  <p class="eyebrow">Unit 3 · Input and Output</p>
+  <h1 id="assignment-title">Practice and assignment</h1>
+</header>
+<p>Try these questions before opening the answer hints. Write complete programs using standard C and include appropriate header files.</p>
+<details class="practice">
+  <summary>1. Define input and output. Explain stdin, stdout and stderr.</summary>
+  <div class="practice-answer">Input is data received; output is information produced. stdin is the standard input stream, stdout the standard output stream and stderr the standard error stream.</div>
+</details>
+<details class="practice">
+  <summary>2. Differentiate formatted and unformatted input/output with two examples each.</summary>
+  <div class="practice-answer">Formatted: scanf and printf use conversion specifications. Unformatted: getchar, fgets, putchar and puts handle characters or strings directly.</div>
+</details>
+<details class="practice">
+  <summary>3. Explain the difference between %f and %lf in scanf and printf.</summary>
+  <div class="practice-answer">scanf: %f expects float *, %lf expects double *. printf: both display a double in modern C; float is promoted to double.</div>
+</details>
+<details class="practice">
+  <summary>4. Predict the output: <code>printf("[%5d] [%.2f]", 42, 12.375);</code></summary>
+  <div class="practice-answer"><pre>[   42] [12.38]</pre></div>
+</details>
+<details class="practice">
+  <summary>5. Find and correct the errors: <code>int n; scanf("%d", n);</code></summary>
+  <div class="practice-answer">Use <code>scanf("%d", &amp;n);</code> and check that the return value is 1.</div>
+</details>
+<details class="practice">
+  <summary>6. Read the length and breadth of a rectangle and display its area and perimeter to two decimal places.</summary>
+  <div class="practice-answer">Use double variables, %lf for input and %.2f for output. Area = length * breadth; perimeter = 2 * (length + breadth).</div>
+</details>
+<details class="practice">
+  <summary>7. Read marks in three subjects and display their average with two decimal places.</summary>
+  <div class="practice-answer">Read three double values. Average = (m1 + m2 + m3) / 3.0. Use %.2f for display.</div>
+</details>
+<details class="practice">
+  <summary>8. Read one character using getchar and display it using putchar.</summary>
+  <div class="practice-answer">Use int ch = getchar(); check ch != EOF before calling putchar(ch).</div>
+</details>
+<details class="practice">
+  <summary>9. Read and display a student’s full name using fgets and puts.</summary>
+  <div class="practice-answer">Use a bounded character array and fgets(name, sizeof name, stdin). Check for NULL. Remove the stored newline if needed before puts.</div>
+</details>
+<details class="practice">
+  <summary>10. Read an integer and then a full name. Explain and handle the leftover newline.</summary>
+  <div class="practice-answer">Check scanf result, consume the rest of the line with getchar until newline or EOF, then use fgets.</div>
+</details>
+<details class="practice">
+  <summary>11. Display a formatted salary statement containing employee ID, basic salary, bonus and total salary.</summary>
+  <div class="practice-answer">Use %d for ID, %lf for double input and %.2f for monetary output. Total = basic salary + bonus.</div>
+</details>
+<details class="practice">
+  <summary>12. Explain why gets() should not be used.</summary>
+  <div class="practice-answer">It cannot limit the number of characters stored. It may overflow the array and was removed from the C standard in C11.</div>
+</details>
+<nav class="lesson-navigation" aria-label="Lesson navigation">
+  <a class="button secondary" href="#reference">← Quick reference</a>
+  <a class="button" href="#final-review">Final review →</a>
+</nav>
+</section>
+
+<section class="page" id="final-review" aria-labelledby="review-title">
+<header class="lesson-heading">
+  <p class="eyebrow">Unit 3 · Input and Output</p>
+  <h1 id="review-title">Final review</h1>
+</header>
+<h2 id="summary">Unit conclusion</h2>
+<p>Input and output operations allow a program to communicate with users and other data sources. Formatted I/O is useful when reading and displaying different data types. Unformatted I/O is suitable for characters and strings. Choosing the correct function, matching format specifiers to data types and checking input results helps make C programs accurate and reliable.</p>
+<section class="quiz-section">
+  <h2>Mixed-topic quiz</h2>
+  <form class="quiz" data-quiz="final-review">
+<p class="muted">10 questions · 1 mark each · No negative marking</p>
+<fieldset data-q="0">
+  <legend><span class="qnum">1.</span> Which stream is normally used for diagnostics?</legend>
+  <label class="option"><input type="radio" name="final-review-q0" value="0"><span>stdin</span></label>
+  <label class="option"><input type="radio" name="final-review-q0" value="1"><span>stderr</span></label>
+  <label class="option"><input type="radio" name="final-review-q0" value="2"><span>stdout</span></label>
+  <label class="option"><input type="radio" name="final-review-q0" value="3"><span>EOF</span></label>
+  <p class="feedback" hidden></p>
+</fieldset>
+<fieldset data-q="1">
+  <legend><span class="qnum">2.</span> Which conversion prints a single character with printf?</legend>
+  <label class="option"><input type="radio" name="final-review-q1" value="0"><span>%f</span></label>
+  <label class="option"><input type="radio" name="final-review-q1" value="1"><span>%s</span></label>
+  <label class="option"><input type="radio" name="final-review-q1" value="2"><span>%d</span></label>
+  <label class="option"><input type="radio" name="final-review-q1" value="3"><span>%c</span></label>
+  <p class="feedback" hidden></p>
+</fieldset>
+<fieldset data-q="2">
+  <legend><span class="qnum">3.</span> What does printf(&quot;[%5d]&quot;, 42) display?</legend>
+  <label class="option"><input type="radio" name="final-review-q2" value="0"><span><code>[&#160;&#160;&#160;42]</code></span></label>
+  <label class="option"><input type="radio" name="final-review-q2" value="1"><span><code>[42&#160;&#160;&#160;]</code></span></label>
+  <label class="option"><input type="radio" name="final-review-q2" value="2"><span><code>[42]</code></span></label>
+  <label class="option"><input type="radio" name="final-review-q2" value="3"><span><code>[00042]</code></span></label>
+  <p class="feedback" hidden></p>
+</fieldset>
+<fieldset data-q="3">
+  <legend><span class="qnum">4.</span> Which format reads a float f followed by a double d using scanf?</legend>
+  <label class="option"><input type="radio" name="final-review-q3" value="0"><span>&quot;%d %f&quot;</span></label>
+  <label class="option"><input type="radio" name="final-review-q3" value="1"><span>&quot;%lf %f&quot;</span></label>
+  <label class="option"><input type="radio" name="final-review-q3" value="2"><span>&quot;%f %lf&quot;</span></label>
+  <label class="option"><input type="radio" name="final-review-q3" value="3"><span>&quot;%f %f&quot;</span></label>
+  <p class="feedback" hidden></p>
+</fieldset>
+<fieldset data-q="4">
+  <legend><span class="qnum">5.</span> What does scanf(&quot;%d %d&quot;, &amp;a, &amp;b) return for input 7 x?</legend>
+  <label class="option"><input type="radio" name="final-review-q4" value="0"><span>0</span></label>
+  <label class="option"><input type="radio" name="final-review-q4" value="1"><span>1</span></label>
+  <label class="option"><input type="radio" name="final-review-q4" value="2"><span>2</span></label>
+  <label class="option"><input type="radio" name="final-review-q4" value="3"><span>EOF</span></label>
+  <p class="feedback" hidden></p>
+</fieldset>
+<fieldset data-q="5">
+  <legend><span class="qnum">6.</span> What is the largest number of input characters fgets(buf, 20, stdin) stores?</legend>
+  <label class="option"><input type="radio" name="final-review-q5" value="0"><span>20</span></label>
+  <label class="option"><input type="radio" name="final-review-q5" value="1"><span>18</span></label>
+  <label class="option"><input type="radio" name="final-review-q5" value="2"><span>19</span></label>
+  <label class="option"><input type="radio" name="final-review-q5" value="3"><span>21</span></label>
+  <p class="feedback" hidden></p>
+</fieldset>
+<fieldset data-q="6">
+  <legend><span class="qnum">7.</span> Which is a valid call to print the string name without interpreting any percent signs?</legend>
+  <label class="option"><input type="radio" name="final-review-q6" value="0"><span>putchar(name)</span></label>
+  <label class="option"><input type="radio" name="final-review-q6" value="1"><span>getchar(name)</span></label>
+  <label class="option"><input type="radio" name="final-review-q6" value="2"><span>scanf(&quot;%s&quot;, name)</span></label>
+  <label class="option"><input type="radio" name="final-review-q6" value="3"><span>puts(name)</span></label>
+  <p class="feedback" hidden></p>
+</fieldset>
+<fieldset data-q="7">
+  <legend><span class="qnum">8.</span> Why might scanf(&quot;%c&quot;, &amp;grade) read a newline after a number?</legend>
+  <label class="option"><input type="radio" name="final-review-q7" value="0"><span>%c reads the next character, including whitespace.</span></label>
+  <label class="option"><input type="radio" name="final-review-q7" value="1"><span>%c always skips the next character.</span></label>
+  <label class="option"><input type="radio" name="final-review-q7" value="2"><span>%d reads the rest of the current line.</span></label>
+  <label class="option"><input type="radio" name="final-review-q7" value="3"><span>%c can only read whitespace.</span></label>
+  <p class="feedback" hidden></p>
+</fieldset>
+<fieldset data-q="8">
+  <legend><span class="qnum">9.</span> Which function was removed from standard C in C11 because it could not limit input?</legend>
+  <label class="option"><input type="radio" name="final-review-q8" value="0"><span>scanf</span></label>
+  <label class="option"><input type="radio" name="final-review-q8" value="1"><span>fgets</span></label>
+  <label class="option"><input type="radio" name="final-review-q8" value="2"><span>gets</span></label>
+  <label class="option"><input type="radio" name="final-review-q8" value="3"><span>getchar</span></label>
+  <p class="feedback" hidden></p>
+</fieldset>
+<fieldset data-q="9">
+  <legend><span class="qnum">10.</span> What should a program check before using the contents read by fgets?</legend>
+  <label class="option"><input type="radio" name="final-review-q9" value="0"><span>That it returned EOF</span></label>
+  <label class="option"><input type="radio" name="final-review-q9" value="1"><span>That it returned a non-null pointer</span></label>
+  <label class="option"><input type="radio" name="final-review-q9" value="2"><span>That the array has no spaces</span></label>
+  <label class="option"><input type="radio" name="final-review-q9" value="3"><span>That it returned an integer greater than zero</span></label>
+  <p class="feedback" hidden></p>
+</fieldset>
+<div class="actions"><button type="submit">Check answers</button><button type="button" class="secondary quiz-reset">Retry quiz</button></div>
+<p class="quiz-result" role="status" hidden></p>
+</form>
+</section>
+<section class="practice-section">
+  <h2>Written exam practice</h2>
+  <p>Attempt the questions before opening the worked answers. Use the suggested marks to check your work.</p>
+  <details class="practice">
+    <summary>Define input and output. Explain the three standard streams. (5 marks)</summary>
+    <div class="practice-answer">
+      <p>Input is the data a program receives. Output is information a program sends. <code>stdin</code> provides input, <code>stdout</code> carries ordinary output, and <code>stderr</code> carries diagnostic messages.</p>
+      <p><strong>Suggested marking guide</strong> · 1 mark for each definition and 1 for each stream.</p>
+    </div>
+  </details>
+  <details class="practice">
+    <summary>Show how to read a double and display it to two decimal places. Explain the two conversions. (5 marks)</summary>
+    <div class="practice-answer">
+      <pre><code class="language-c">double value;
+if (scanf("%lf", &amp;value) == 1) {
+    printf("%.2f\n", value);
+}
+</code></pre>
+      <p>In <code>scanf</code>, <code>%lf</code> expects a pointer to <code>double</code>. In <code>printf</code>, <code>%.2f</code> displays a <code>double</code> with two digits after the decimal point. Put this fragment inside a function and include <code>&lt;stdio.h&gt;</code>.</p>
+      <p><strong>Suggested marking guide</strong> · 1 mark for the declaration, 1 for the input conversion and address, 1 for checking the result, 1 for the output conversion and 1 for explaining both conversions.</p>
+    </div>
+  </details>
+  <details class="practice">
+    <summary>Outline a program that reads a full name and displays it on one line. Explain how it handles the newline. (5 marks)</summary>
+    <div class="practice-answer">
+      <p>Declare <code>char name[50];</code>. Read input with <code>fgets(name, sizeof name, stdin)</code> and return early if it returns <code>NULL</code>. Set <code>name[strcspn(name, "\n")] = '\0';</code> to remove a stored newline. Call <code>puts(name)</code> to display the name and add one newline. Include <code>&lt;stdio.h&gt;</code> and <code>&lt;string.h&gt;</code>.</p>
+      <p><strong>Suggested marking guide</strong> · 1 mark each for the array, bounded input, error check, newline removal and output.</p>
+    </div>
+  </details>
+</section>
+<h2>Final checklist</h2>
+<ul>
+  <li>I can define input, output and the three standard streams.</li>
+  <li>I can match conversions to the data types in <code>printf</code> and <code>scanf</code>.</li>
+  <li>I can check how many values <code>scanf</code> assigned before I use them.</li>
+  <li>I can read a character or a line and handle <code>EOF</code> and newlines.</li>
+</ul>
+<nav class="lesson-navigation" aria-label="Lesson navigation">
+  <a class="button secondary" href="#practice">← Assignment</a>
+  <a class="button" href="#overview">Unit overview →</a>
+</nav>
+</section>
+<footer class="footer">BCA C Programming · Unit 3: Input and Output · Self-contained learning resource · Created by Kushal Pathak</footer>
+</main>
+</div>
+<script>
+(() => {
+'use strict';
+
+const quizzes = {
+    "io-operations": [
+        {"correct": 1, "why": "<stdio.h> declares functions such as printf, scanf and fgets."},
+        {"correct": 2, "why": "getchar reads the next character from stdin."},
+        {"correct": 0, "why": "printf writes formatted text to stdout."},
+        {"correct": 3, "why": "The multiplication transforms the input values into a result."},
+        {"correct": 1, "why": "I/O streams carry data between a program and a source or destination."}
+    ],
+    "conversion-specifications": [
+        {"correct": 2, "why": "%d displays a signed integer in decimal."},
+        {"correct": 1, "why": "The precision for %f sets the number of digits after the decimal point."},
+        {"correct": 3, "why": "%lf expects a double pointer in scanf. %f expects a float pointer."},
+        {"correct": 0, "why": "printf pads shorter output and displays a longer result in full."},
+        {"correct": 2, "why": "\\n is an escape sequence for a newline."}
+    ],
+    "formatted-io": [
+        {"correct": 3, "why": "printf uses the format string to control how each value appears."},
+        {"correct": 0, "why": "The precision is two digits after the decimal point."},
+        {"correct": 2, "why": "The minus flag left-aligns the string within the minimum field width."},
+        {"correct": 1, "why": "%d displays the integer and %c displays the following character."},
+        {"correct": 3, "why": "A whitespace directive skips any amount of whitespace, including none."}
+    ],
+    "printf-scanf": [
+        {"correct": 0, "why": "&n gives scanf the address of the int where it should store the result."},
+        {"correct": 2, "why": "scanf returns the number of successfully assigned items."},
+        {"correct": 1, "why": "A letter is a matching failure for %d. No item was assigned."},
+        {"correct": 3, "why": "The space before %c skips whitespace before the character conversion."},
+        {"correct": 0, "why": "%19s leaves space for the null terminator. name supplies the address of the first element."}
+    ],
+    "unformatted-io": [
+        {"correct": 2, "why": "puts writes the string directly and adds a newline."},
+        {"correct": 3, "why": "fgets reads into a character array using the supplied size limit."},
+        {"correct": 1, "why": "putchar writes one character per call."},
+        {"correct": 0, "why": "puts does not process conversion specifications."},
+        {"correct": 3, "why": "getchar reads one character and putchar writes one character per call."}
+    ],
+    "character-string-io": [
+        {"correct": 1, "why": "Use int so the result can represent both a character and EOF."},
+        {"correct": 3, "why": "fgets keeps the newline if it reads it, then terminates the string."},
+        {"correct": 0, "why": "A successful fgets call returns the same pointer that was passed as its first argument."},
+        {"correct": 2, "why": "puts writes the string followed by a newline."},
+        {"correct": 1, "why": "A newline ends the current line. EOF stops the loop if input ends first."}
+    ],
+    "final-review": [
+        {"correct": 1, "why": "stderr is the standard error stream."},
+        {"correct": 3, "why": "%c displays a character."},
+        {"correct": 0, "why": "The brackets make the three leading padding spaces visible."},
+        {"correct": 2, "why": "%f expects a float pointer and %lf expects a double pointer."},
+        {"correct": 1, "why": "The first conversion succeeds and the second fails to match an integer."},
+        {"correct": 2, "why": "The function reserves one array element for the terminating null character."},
+        {"correct": 3, "why": "puts writes the string as ordinary text followed by a newline."},
+        {"correct": 0, "why": "%c does not skip the newline that may remain after the number."},
+        {"correct": 2, "why": "gets cannot bound the input by the caller's array size."},
+        {"correct": 1, "why": "fgets returns NULL on failure. Check the pointer before using the array."}
+    ]
+};
+
+const storageKey = 'bca-c-unit3-v1';
+const $ = id => document.getElementById(id);
+const pages = [...document.querySelectorAll('.page')];
+const lessonIds = pages.filter(page => page.matches('article.lesson')).map(page => page.id);
+const links = document.querySelectorAll('[data-nav]');
+const checkboxes = document.querySelectorAll('[data-complete]');
+const forms = document.querySelectorAll('.quiz');
+let state = { done: {}, scores: {} };
+let storageAvailable = true;
+
+try {
+    const saved = JSON.parse(localStorage.getItem(storageKey));
+    for (const key of ['done', 'scores']) {
+        const value = saved?.[key];
+        if (value && typeof value === 'object' && !Array.isArray(value)) state[key] = value;
+    }
+} catch {
+    storageAvailable = false;
+}
+
+function updateProgress() {
+    const studied = lessonIds.filter(id => state.done[id] === true).length;
+    const total = lessonIds.reduce((count, id) => count + quizzes[id].length, 0);
+    const best = lessonIds.reduce((score, id) => {
+        const marks = Number(state.scores[id]) || 0;
+        return score + Math.min(quizzes[id].length, Math.max(0, marks));
+    }, 0);
+    $('progress').value = studied;
+    $('progress-text').textContent = `${studied} of ${lessonIds.length} lessons studied`;
+    $('progress-score').textContent = `Best lesson quiz marks: ${best}/${total}`;
+    $('overview-count').textContent = `${studied}/${lessonIds.length}`;
+    $('overview-score').textContent = `${best}/${total}`;
+    $('storage-note').hidden = storageAvailable;
+
+    const finalBest = state.scores['final-review'];
+    $('final-best').textContent = finalBest === undefined
+        ? 'Not attempted'
+        : `${finalBest}/${quizzes['final-review'].length}`;
+    checkboxes.forEach(input => { input.checked = state.done[input.dataset.complete] === true; });
+    links.forEach(link => {
+        const tick = link.querySelector('.nav-check');
+        if (tick) tick.textContent = state.done[link.dataset.nav] === true ? '✓' : '';
+    });
+    document.querySelectorAll('[data-overview]').forEach(status => {
+        const id = status.dataset.overview;
+        const score = state.scores[id];
+        const completion = state.done[id] === true ? 'Studied' : 'Not studied';
+        status.textContent = score === undefined ? completion : `${completion} · ${score}/${quizzes[id].length}`;
+    });
+}
+
+function saveProgress() {
+    try {
+        localStorage.setItem(storageKey, JSON.stringify(state));
+        storageAvailable = true;
+    } catch {
+        storageAvailable = false;
+    }
+    updateProgress();
+}
+
+function closeMenu() {
+    const sidebar = $('sidebar');
+    if (sidebar.classList.contains('open') && sidebar.contains(document.activeElement)) $('menu').focus();
+    sidebar.classList.remove('open');
+    $('backdrop').classList.remove('open');
+    $('menu').setAttribute('aria-expanded', 'false');
+}
+
+function route() {
+    const target = $(location.hash.slice(1))?.closest('.page') || $('overview');
+    pages.forEach(page => { page.hidden = page !== target; });
+    links.forEach(link => {
+        if (link.dataset.nav === target.id) link.setAttribute('aria-current', 'page');
+        else link.removeAttribute('aria-current');
+    });
+    closeMenu();
+    document.title = `${target.querySelector('h1').textContent} | BCA Unit 3`;
+    window.scrollTo(0, 0);
+}
+
+document.querySelector('.skip').addEventListener('click', event => {
+    event.preventDefault();
+    $('main').focus();
+});
+$('menu').addEventListener('click', () => {
+    const open = $('sidebar').classList.toggle('open');
+    $('backdrop').classList.toggle('open', open);
+    $('menu').setAttribute('aria-expanded', String(open));
+});
+$('backdrop').addEventListener('click', closeMenu);
+document.addEventListener('keydown', event => {
+    if (event.key !== 'Escape' || !$('sidebar').classList.contains('open') || $('student-name-dialog').open) return;
+    closeMenu();
+    $('menu').focus();
+});
+links.forEach(link => link.addEventListener('click', closeMenu));
+window.addEventListener('hashchange', route);
+$('print').addEventListener('click', () => window.print());
+
+function resetQuiz(form) {
+    form.reset();
+    form.querySelectorAll('input').forEach(input => { input.disabled = false; });
+    form.querySelectorAll('.option').forEach(option => option.classList.remove('correct', 'incorrect'));
+    form.querySelectorAll('.feedback').forEach(feedback => {
+        feedback.hidden = true;
+        feedback.textContent = '';
+        feedback.className = 'feedback';
+    });
+    form.querySelector('.quiz-result').hidden = true;
+    form.querySelector('[type=submit]').disabled = false;
+}
+
+forms.forEach(form => {
+    const key = form.dataset.quiz;
+    const fields = [...form.querySelectorAll('fieldset')];
+    const result = form.querySelector('.quiz-result');
+    const submit = form.querySelector('[type=submit]');
+
+    form.addEventListener('submit', event => {
+        event.preventDefault();
+        const answers = fields.map(field => field.querySelector('input:checked'));
+        const missing = answers.indexOf(null);
+        result.hidden = false;
+
+        if (missing !== -1) {
+            result.textContent = 'Please answer every question before submitting.';
+            fields[missing].querySelector('input').focus();
+            return;
+        }
+
+        let marks = 0;
+        fields.forEach((field, index) => {
+            const { correct, why } = quizzes[key][index];
+            const chosen = Number(answers[index].value);
+            const options = field.querySelectorAll('.option');
+            const feedback = field.querySelector('.feedback');
+            const isCorrect = chosen === correct;
+
+            if (isCorrect) marks++;
+            else options[chosen].classList.add('incorrect');
+            options[correct].classList.add('correct');
+            feedback.classList.add(isCorrect ? 'good' : 'bad');
+            feedback.textContent = (isCorrect ? 'Correct. ' : `Incorrect. Correct answer: ${options[correct].textContent}. `) + why;
+            feedback.hidden = false;
+            field.querySelectorAll('input').forEach(input => { input.disabled = true; });
+        });
+
+        const percentage = Math.round(marks / fields.length * 100);
+        result.textContent = `Score: ${marks}/${fields.length} marks (${percentage}%). Review the explanations below each question.`;
+        submit.disabled = true;
+        state.scores[key] = Math.max(Number(state.scores[key]) || 0, marks);
+        saveProgress();
+    });
+
+    form.querySelector('.quiz-reset').addEventListener('click', () => resetQuiz(form));
+});
+
+$('reset-progress').addEventListener('click', () => {
+    if (!confirm('Clear saved Unit 3 lesson progress and best quiz scores on this browser?')) return;
+    state = { done: {}, scores: {} };
+    forms.forEach(resetQuiz);
+    saveProgress();
+});
+checkboxes.forEach(input => input.addEventListener('change', () => {
+    state.done[input.dataset.complete] = input.checked;
+    saveProgress();
+}));
+
+document.querySelectorAll('.lesson-text code.language-c').forEach(code => {
+    const pre = code.closest('pre');
+    const wrapper = document.createElement('div');
+    wrapper.className = 'code-wrap';
+    pre.before(wrapper);
+    wrapper.append(pre);
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'code-copy';
+    button.textContent = 'Copy code';
+    wrapper.append(button);
+    button.addEventListener('click', async () => {
+        try {
+            await navigator.clipboard.writeText(code.textContent);
+            button.textContent = 'Copied';
+        } catch {
+            const input = document.createElement('textarea');
+            input.value = code.textContent;
+            input.style.position = 'fixed';
+            input.style.opacity = '0';
+            document.body.append(input);
+            input.select();
+            try {
+                button.textContent = document.execCommand('copy') ? 'Copied' : 'Select code to copy';
+            } catch {
+                button.textContent = 'Select code to copy';
+            }
+            input.remove();
+            button.focus();
+        }
+        setTimeout(() => { button.textContent = 'Copy code'; }, 1500);
+    });
+});
+
+document.querySelectorAll('.learning-panel select').forEach(select => {
+    const output = $(select.getAttribute('aria-controls'));
+    select.addEventListener('change', () => { output.textContent = select.selectedOptions[0].dataset.output; });
+});
+
+updateProgress();
+document.documentElement.classList.add('js');
+route();
+})();
+</script>
+<dialog class="student-name-dialog ph-no-capture" id="student-name-dialog" aria-labelledby="student-name-title" aria-describedby="student-name-disclosure">
+  <h2 id="student-name-title" tabindex="-1" autofocus>Share your name</h2>
+  <p id="student-name-disclosure">We’d love to know who’s learning with us! Your name helps us understand how you use our learning resources.</p>
+  <form method="dialog">
+    <label for="student-name-input">Name</label>
+    <input id="student-name-input" type="text" autocomplete="name" maxlength="100">
+    <div class="actions">
+      <button type="submit">Submit</button>
+      <button type="button" class="secondary" id="student-name-skip">Skip</button>
+    </div>
+  </form>
+</dialog>
+</body>
+</html>
