@@ -63,7 +63,7 @@ End every unit with a mixed-topic scored review, written exam-style questions, s
 
 ## 5. Implementation and accessibility
 
-- Single standalone HTML file per page: semantic HTML5, embedded CSS and vanilla JavaScript; no external fonts, libraries, APIs, tracking or backend. Content remains readable without JS; quizzes and demonstrations may require it.
+- Use one standalone HTML file per page with semantic HTML5, embedded CSS and vanilla JavaScript. Learning features have no external dependencies. The existing PostHog integration loads only on the production allowlist after an explicit Accept choice in the study activity consent dialog. Content remains readable without JavaScript. Quizzes and demonstrations may require it.
 - Reuse the existing CSS tokens, class names, breakpoints and components defined in `DESIGN_SYSTEM.md`. No redesign, gradients, decorative imagery, heavy animation or unnecessary CSS.
 - Use headings in logical order, native buttons/links/inputs, visible focus, associated labels, `fieldset`/`legend` for quiz choices, a skip link, descriptive nav labels and live status for dynamic results.
 - No horizontal page overflow at mobile widths. Allow code and wide tables to scroll within their own containers. Do not shrink body text to fit.
@@ -91,5 +91,6 @@ Before publishing or enabling a unit:
 - [ ] At 320, 390, 768 and 1440 CSS pixels (plus around 720/900 breakpoints), page has no unintended horizontal overflow; controls and navigation remain usable.
 - [ ] Keyboard focus, mobile menu, skip link, Escape, labels and readable print output checked.
 - [ ] Browser console has no uncaught JS errors; offline use and JS-disabled reading tested.
-- [ ] No external network dependencies; filenames and relative links suitable for GitHub Pages.
+- [ ] Learning features work without external requests, and filenames and relative links work on GitHub Pages.
+- [ ] PostHog stays off until consent is accepted. The footer settings allow students to withdraw consent and stop capture.
 - [ ] Update documentation if the agreed implementation contract changes; report any untested items.

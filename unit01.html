@@ -21,120 +21,263 @@
         }
 
         const promptKey = 'student_name_prompt_dismissed';
-        let student_name = readStorage('student_name')?.trim();
-        let pageOnlyStudentName;
-        let analytics;
-
-        document.addEventListener('DOMContentLoaded', () => {
-            const headerName = document.getElementById('header-student-name');
-            const nameTrigger = document.getElementById('header-name-trigger');
-            const dialog = document.getElementById('student-name-dialog');
-            const canOpenDialog = typeof dialog.showModal === 'function';
-
-            function updateHeaderName() {
-                const displayName = student_name || 'Guest';
-                headerName.textContent = displayName;
-                headerName.title = displayName;
-                nameTrigger.disabled = !canOpenDialog || displayName.toLowerCase() !== 'guest';
-            }
-            updateHeaderName();
-
-            if (!canOpenDialog) return;
-            const input = document.getElementById('student-name-input');
-            let openedFromHeader = false;
-
-            nameTrigger.addEventListener('click', () => {
-                if (nameTrigger.disabled || dialog.open) return;
-                openedFromHeader = true;
-                dialog.showModal();
-            });
-
-            function dismiss(name = '') {
-                if (name) {
-                    student_name = name;
-                    const saved = writeStorage('student_name', student_name);
-                    pageOnlyStudentName = saved ? undefined : student_name;
-                    updateHeaderName();
-                }
-                writeStorage(promptKey, '1');
-                input.value = '';
-                dialog.close();
-                const focusTarget = openedFromHeader && !nameTrigger.disabled
-                    ? nameTrigger
-                    : document.getElementById('main');
-                focusTarget.focus({ preventScroll: true });
-                if (name) analytics?.register({ student_name });
-            }
-
-            dialog.querySelector('form').addEventListener('submit', (event) => {
-                event.preventDefault();
-                dismiss(input.value.trim());
-            });
-            document.getElementById('student-name-skip').addEventListener('click', () => dismiss());
-            dialog.addEventListener('cancel', (event) => {
-                event.preventDefault();
-                dismiss();
-            });
-            if (!student_name && readStorage(promptKey) !== '1') dialog.showModal();
-        });
-
+        const consentKey = 'study_activity_tracking_consent';
+        const consentNamePromptKey = 'study_activity_name_prompt_handled';
+        // The cutoff is the end of November 29 in the visitor's local time.
+        const consentAvailable = new Date() >= new Date(2026, 10, 30);
         const { protocol, host, pathname } = window.location;
         const isProduction = protocol === 'https:' && (
             host === 'c-programming.kushalpathak80.workers.dev' ||
             (host === 'kushalpathak.com.np' && pathname.startsWith('/c-programming/'))
         );
-        if (!isProduction) return;
 
-        function getAnalyticsStudentName() {
+        let student_name = readStorage('student_name')?.trim();
+        let pageOnlyStudentName;
+        let consentForPage;
+        let visitor_id;
+        let analytics;
+        let analyticsRequested = false;
+        let analyticsActive;
+
+        function getStudentName() {
             const savedName = readStorage('student_name');
             if (savedName === undefined) return student_name;
             return savedName?.trim() || pageOnlyStudentName;
         }
 
-        let visitor_id = readStorage('visitor_id');
-
-        if (!visitor_id) {
-            if (!window.crypto?.getRandomValues) return;
-
-            const words = [
-                'alpha', 'bravo', 'charlie', 'delta', 'echo', 'foxtrot', 'golf',
-                'hotel', 'india', 'juliett', 'kilo', 'lima', 'mike', 'november',
-                'oscar', 'papa', 'quebec', 'romeo', 'sierra', 'tango', 'uniform',
-                'victor', 'whiskey', 'xray', 'yankee', 'zulu',
-            ];
-            const word = words[Math.floor(Math.random() * words.length)];
-            const bytes = window.crypto.getRandomValues(new Uint8Array(16));
-            const token = Array.from(bytes, byte => byte.toString(16).padStart(2, '0')).join('');
-            visitor_id = word + '-' + token;
-
-            writeStorage('visitor_id', visitor_id);
+        function getConsent() {
+            const choice = consentForPage ?? readStorage(consentKey);
+            return choice === 'accepted' || choice === 'rejected' ? choice : undefined;
         }
 
-        !function(t,e){var o,n,p,r;e.__SV||(window.posthog && window.posthog.__loaded)||(window.posthog=e,e._i=[],e.init=function(i,s,a){function g(t,e){var o=e.split(".");2==o.length&&(t=t[o[0]],e=o[1]),t[e]=function(){t.push([e].concat(Array.prototype.slice.call(arguments,0)))}}p||((p=t.createElement("script")).type="text/javascript",p.crossOrigin="anonymous",p.async=!0,p.src=s.api_host.replace(".i.posthog.com","-assets.i.posthog.com")+"/static/array.js",p.onerror=function(){p=null},(r=t.getElementsByTagName("script")[0]).parentNode.insertBefore(p,r));var u=e;for(void 0!==a?u=e[a]=[]:a="posthog",u.people=u.people||[],Object.defineProperty(u,"toString",{configurable:!0,enumerable:!0,writable:!0,value:function(t){var e="posthog";return"posthog"!==a&&(e+="."+a),t||(e+=" (stub)"),e}}),Object.defineProperty(u.people,"toString",{configurable:!0,enumerable:!0,writable:!0,value:function(){return u.toString(1)+".people (stub)"}}),o="init capture register register_once register_for_session unregister unregister_for_session getFeatureFlag getFeatureFlagResult isFeatureEnabled reloadFeatureFlags updateEarlyAccessFeatureEnrollment getEarlyAccessFeatures on onFeatureFlags onSessionId getSurveys getActiveMatchingSurveys renderSurvey canRenderSurvey getNextSurveyStep identify setPersonProperties group resetGroups setPersonPropertiesForFlags resetPersonPropertiesForFlags setGroupPropertiesForFlags reset get_distinct_id getGroups get_session_id get_session_replay_url alias set_config startSessionRecording stopSessionRecording sessionRecordingStarted captureException loadToolbar get_property getSessionProperty createPersonProfile opt_in_capturing opt_out_capturing has_opted_in_capturing has_opted_out_capturing clear_opt_in_out_capturing debug".split(" "),n=0;n<o.length;n++)g(u,o[n]);e._i.push([i,s,a])},e.__SV=1)}(document,window.posthog||[]);
-        posthog.init('phc_qCW57oj6Gm7ypR26Px9Hn6oLayUuKeQKAR7842AxygRe', {
-            api_host: 'https://us.i.posthog.com',
-            defaults: '2026-08-30',
-            loaded: (posthog) => {
-                analytics = posthog;
-                posthog.register({ visitor_id });
-                const savedName = getAnalyticsStudentName();
-                if (savedName) posthog.register({ student_name: savedName });
-            },
-            // Replay snapshots bypass the usual super property merge.
-            before_send: (event) => {
-                if (!event) return event;
-                if (event.properties?.visitor_id !== visitor_id) {
-                    event.properties = { ...event.properties, visitor_id };
+        function saveConsent(choice) {
+            if (readStorage(consentKey) === choice || writeStorage(consentKey, choice)) {
+                consentForPage = undefined;
+                return true;
+            }
+
+            // Keep tracking off if the browser cannot save the choice.
+            consentForPage = 'rejected';
+            if (readStorage(consentKey) === 'accepted') {
+                try {
+                    window.localStorage.removeItem(consentKey);
+                } catch {
+                    // The page still honors the rejection in memory.
                 }
-                const savedName = getAnalyticsStudentName();
-                if (savedName) {
-                    event.properties.student_name = savedName;
-                } else {
-                    delete event.properties.student_name;
+            }
+            return false;
+        }
+
+        function canTrack() {
+            return consentAvailable && isProduction && getConsent() === 'accepted';
+        }
+
+        function getVisitorId() {
+            let visitor_id = readStorage('visitor_id');
+
+            if (!visitor_id) {
+                if (!window.crypto?.getRandomValues) return null;
+
+                const words = [
+                    'alpha', 'bravo', 'charlie', 'delta', 'echo', 'foxtrot', 'golf',
+                    'hotel', 'india', 'juliett', 'kilo', 'lima', 'mike', 'november',
+                    'oscar', 'papa', 'quebec', 'romeo', 'sierra', 'tango', 'uniform',
+                    'victor', 'whiskey', 'xray', 'yankee', 'zulu',
+                ];
+                const word = words[Math.floor(Math.random() * words.length)];
+                const bytes = window.crypto.getRandomValues(new Uint8Array(16));
+                const token = Array.from(bytes, byte => byte.toString(16).padStart(2, '0')).join('');
+                visitor_id = word + '-' + token;
+
+                writeStorage('visitor_id', visitor_id);
+            }
+            return visitor_id;
+        }
+
+        function syncTracking() {
+            const allowed = canTrack();
+            if (!analytics) {
+                if (allowed && !analyticsRequested) {
+                    visitor_id = getVisitorId();
+                    if (visitor_id) startAnalytics();
                 }
-                return event;
-            },
-        })
+                return;
+            }
+
+            if (analyticsActive === allowed) return;
+            analyticsActive = allowed;
+            if (allowed) {
+                analytics.register({ visitor_id });
+                const savedName = getStudentName();
+                if (savedName) analytics.register({ student_name: savedName });
+                analytics.opt_in_capturing({ captureEventName: false });
+                analytics.startSessionRecording();
+            } else {
+                analytics.opt_out_capturing();
+                analytics.stopSessionRecording();
+            }
+        }
+
+        function startAnalytics() {
+            analyticsRequested = true;
+            !function(t,e){var o,n,p,r;e.__SV||(window.posthog && window.posthog.__loaded)||(window.posthog=e,e._i=[],e.init=function(i,s,a){function g(t,e){var o=e.split(".");2==o.length&&(t=t[o[0]],e=o[1]),t[e]=function(){t.push([e].concat(Array.prototype.slice.call(arguments,0)))}}p||((p=t.createElement("script")).type="text/javascript",p.crossOrigin="anonymous",p.async=!0,p.src=s.api_host.replace(".i.posthog.com","-assets.i.posthog.com")+"/static/array.js",p.onerror=function(){p=null},(r=t.getElementsByTagName("script")[0]).parentNode.insertBefore(p,r));var u=e;for(void 0!==a?u=e[a]=[]:a="posthog",u.people=u.people||[],Object.defineProperty(u,"toString",{configurable:!0,enumerable:!0,writable:!0,value:function(t){var e="posthog";return"posthog"!==a&&(e+="."+a),t||(e+=" (stub)"),e}}),Object.defineProperty(u.people,"toString",{configurable:!0,enumerable:!0,writable:!0,value:function(){return u.toString(1)+".people (stub)"}}),o="init capture register register_once register_for_session unregister unregister_for_session getFeatureFlag getFeatureFlagResult isFeatureEnabled reloadFeatureFlags updateEarlyAccessFeatureEnrollment getEarlyAccessFeatures on onFeatureFlags onSessionId getSurveys getActiveMatchingSurveys renderSurvey canRenderSurvey getNextSurveyStep identify setPersonProperties group resetGroups setPersonPropertiesForFlags resetPersonPropertiesForFlags setGroupPropertiesForFlags reset get_distinct_id getGroups get_session_id get_session_replay_url alias set_config startSessionRecording stopSessionRecording sessionRecordingStarted captureException loadToolbar get_property getSessionProperty createPersonProfile opt_in_capturing opt_out_capturing has_opted_in_capturing has_opted_out_capturing clear_opt_in_out_capturing debug".split(" "),n=0;n<o.length;n++)g(u,o[n]);e._i.push([i,s,a])},e.__SV=1)}(document,window.posthog||[]);
+            posthog.init('phc_qCW57oj6Gm7ypR26Px9Hn6oLayUuKeQKAR7842AxygRe', {
+                api_host: 'https://us.i.posthog.com',
+                defaults: '2026-08-30',
+                opt_out_capturing_by_default: true,
+                opt_out_persistence_by_default: true,
+                disable_session_recording: true,
+                loaded: (posthog) => {
+                    analytics = posthog;
+                    syncTracking();
+                },
+                before_send: (event) => {
+                    if (!canTrack()) return null;
+                    if (!event) return event;
+
+                    // Replay snapshots bypass the usual super property merge.
+                    if (event.properties?.visitor_id !== visitor_id) {
+                        event.properties = { ...event.properties, visitor_id };
+                    }
+                    const savedName = getStudentName();
+                    if (savedName) {
+                        event.properties.student_name = savedName;
+                    } else {
+                        delete event.properties.student_name;
+                    }
+                    return event;
+                },
+            });
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            const main = document.getElementById('main');
+            const headerName = document.getElementById('header-student-name');
+            const nameTrigger = document.getElementById('header-name-trigger');
+            const nameDialog = document.getElementById('student-name-dialog');
+            const input = document.getElementById('student-name-input');
+            const canOpenNameDialog = typeof nameDialog.showModal === 'function';
+            let nameReturnFocus = main;
+
+            function updateHeaderName() {
+                const displayName = student_name || 'Guest';
+                headerName.textContent = displayName;
+                headerName.title = displayName;
+                nameTrigger.disabled = !canOpenNameDialog || displayName.toLowerCase() !== 'guest';
+            }
+            updateHeaderName();
+
+            function openNameDialog(returnFocus) {
+                nameReturnFocus = returnFocus;
+                nameDialog.showModal();
+            }
+
+            nameTrigger.addEventListener('click', () => {
+                if (!nameTrigger.disabled && !nameDialog.open) openNameDialog(nameTrigger);
+            });
+
+            function dismissName(name = '') {
+                if (name) {
+                    student_name = name;
+                    const saved = writeStorage('student_name', student_name);
+                    pageOnlyStudentName = saved ? undefined : student_name;
+                    updateHeaderName();
+                    if (canTrack()) analytics?.register({ student_name });
+                }
+                writeStorage(promptKey, '1');
+                input.value = '';
+                nameDialog.close();
+                const focusTarget = nameReturnFocus.disabled ? main : nameReturnFocus;
+                focusTarget.focus({ preventScroll: true });
+            }
+
+            nameDialog.querySelector('form').addEventListener('submit', (event) => {
+                event.preventDefault();
+                dismissName(input.value.trim());
+            });
+            document.getElementById('student-name-skip').addEventListener('click', () => dismissName());
+            nameDialog.addEventListener('cancel', (event) => {
+                event.preventDefault();
+                dismissName();
+            });
+
+            if (!consentAvailable) {
+                if (canOpenNameDialog && !student_name && readStorage(promptKey) !== '1') openNameDialog(main);
+                return;
+            }
+
+            const consentDialog = document.getElementById('tracking-consent-dialog');
+            if (typeof consentDialog.showModal !== 'function') return;
+
+            const settings = document.getElementById('tracking-settings');
+            const status = document.getElementById('tracking-consent-status');
+            const feedback = document.getElementById('tracking-consent-feedback');
+            let consentReturnFocus = main;
+            let namePromptHandled = false;
+            settings.hidden = false;
+
+            function showConsentNamePrompt(returnFocus) {
+                if (namePromptHandled || readStorage(consentNamePromptKey) === '1') return false;
+                namePromptHandled = true;
+                writeStorage(consentNamePromptKey, '1');
+                if (!canOpenNameDialog || getStudentName() || nameDialog.open) return false;
+                openNameDialog(returnFocus);
+                return true;
+            }
+
+            function updateConsentStatus() {
+                const choice = getConsent();
+                status.hidden = !choice;
+                status.textContent = choice === 'accepted' ? 'Current choice is Accept.' : 'Current choice is Reject.';
+            }
+
+            function openConsentDialog(returnFocus) {
+                consentReturnFocus = returnFocus;
+                updateConsentStatus();
+                consentDialog.showModal();
+            }
+
+            settings.addEventListener('click', () => openConsentDialog(settings));
+            consentDialog.querySelector('form').addEventListener('submit', (event) => {
+                event.preventDefault();
+                const choice = event.submitter?.value;
+                if (choice !== 'accepted' && choice !== 'rejected') return;
+
+                const saved = saveConsent(choice);
+                feedback.hidden = saved;
+                feedback.textContent = saved ? '' : 'Your choice could not be saved. Tracking is off on this page.';
+                consentDialog.close();
+                if (!showConsentNamePrompt(consentReturnFocus)) {
+                    consentReturnFocus.focus({ preventScroll: true });
+                }
+                syncTracking();
+            });
+            consentDialog.addEventListener('cancel', (event) => {
+                event.preventDefault();
+                consentDialog.close();
+                consentReturnFocus.focus({ preventScroll: true });
+            });
+
+            function syncConsent() {
+                updateConsentStatus();
+                if (getConsent() && consentDialog.open && consentReturnFocus === main) {
+                    consentDialog.close();
+                    if (!showConsentNamePrompt(main)) main.focus({ preventScroll: true });
+                }
+                syncTracking();
+            }
+
+            window.addEventListener('storage', (event) => {
+                if (event.key === consentKey || event.key === null) syncConsent();
+            });
+            window.addEventListener('pageshow', (event) => {
+                if (event.persisted) syncConsent();
+            });
+
+            if (getConsent()) showConsentNamePrompt(main);
+            else openConsentDialog(main);
+            syncTracking();
+        });
     })();
 </script>
 <style>
@@ -172,7 +315,17 @@
 .student-name-dialog:not([open]){display:none}
 .student-name-dialog::backdrop{background:var(--text);opacity:.42}
 .student-name-dialog h2{margin:0 0 8px}
-#student-name-title:focus{outline:none}
+#student-name-title:focus,#tracking-consent-title:focus{outline:none}
+.tracking-settings{
+  border:0;
+  padding:0 4px;
+  background:transparent;
+  color:var(--accent);
+  font:inherit;
+  text-decoration:underline;
+  text-underline-offset:3px;
+}
+.tracking-settings:hover{background:transparent;color:var(--accent-dark)}
 .student-name-dialog .actions{margin-bottom:0}
 @media print{.student-name-dialog{display:none!important}}
 
@@ -1032,7 +1185,8 @@ Limitation: Does not calculate compound interest.</code></pre><h2>6. Comments an
     <a class="button" href="#final-review">Next: Final exam review →</a>
   </nav>
 </section>
-<section class="page" id="final-review"><header class="lesson-heading"><p class="eyebrow">Unit 1 · Assessment</p><h1>Final exam review</h1><p>Review all eight topics using a mixed quiz and suggested marking guides.</p></header><section class="quiz-section"><h2>Mixed-topic quiz</h2><form class="quiz" data-quiz="final-review"><p class="muted">12 questions · 1 mark each · no negative marking. Answer all questions, then check your score.</p><fieldset data-q="0"><legend><span class="qnum">1.</span> Which stage identifies the expected result and valid input?</legend><label class="option"><input name="final-review-q0" type="radio" value="0"/><span>Assembly</span></label><label class="option"><input name="final-review-q0" type="radio" value="1"/><span>Linking</span></label><label class="option"><input name="final-review-q0" type="radio" value="2"/><span>Problem analysis</span></label><label class="option"><input name="final-review-q0" type="radio" value="3"/><span>Execution</span></label><p class="feedback" hidden=""></p></fieldset><fieldset data-q="1"><legend><span class="qnum">2.</span> Which algorithm property ensures each step is clear?</legend><label class="option"><input name="final-review-q1" type="radio" value="0"/><span>Portability</span></label><label class="option"><input name="final-review-q1" type="radio" value="1"/><span>Definiteness</span></label><label class="option"><input name="final-review-q1" type="radio" value="2"/><span>Linking</span></label><label class="option"><input name="final-review-q1" type="radio" value="3"/><span>Iteration</span></label><p class="feedback" hidden=""></p></fieldset><fieldset data-q="2"><legend><span class="qnum">3.</span> What is the sum of first six positive even numbers?</legend><label class="option"><input name="final-review-q2" type="radio" value="0"/><span>42</span></label><label class="option"><input name="final-review-q2" type="radio" value="1"/><span>30</span></label><label class="option"><input name="final-review-q2" type="radio" value="2"/><span>21</span></label><label class="option"><input name="final-review-q2" type="radio" value="3"/><span>36</span></label><p class="feedback" hidden=""></p></fieldset><fieldset data-q="3"><legend><span class="qnum">4.</span> Which symbol should contain a Yes/No condition?</legend><label class="option"><input name="final-review-q3" type="radio" value="0"/><span>Rectangle</span></label><label class="option"><input name="final-review-q3" type="radio" value="1"/><span>Parallelogram</span></label><label class="option"><input name="final-review-q3" type="radio" value="2"/><span>Circle</span></label><label class="option"><input name="final-review-q3" type="radio" value="3"/><span>Diamond</span></label><p class="feedback" hidden=""></p></fieldset><fieldset data-q="4"><legend><span class="qnum">5.</span> What happens after a true loop condition and body in the even-sum algorithm?</legend><label class="option"><input name="final-review-q4" type="radio" value="0"/><span>Stop without displaying</span></label><label class="option"><input name="final-review-q4" type="radio" value="1"/><span>Read n again</span></label><label class="option"><input name="final-review-q4" type="radio" value="2"/><span>Reset sum to zero</span></label><label class="option"><input name="final-review-q4" type="radio" value="3"/><span>Update the counter and check the condition again</span></label><p class="feedback" hidden=""></p></fieldset><fieldset data-q="5"><legend><span class="qnum">6.</span> Which language directly preceded C?</legend><label class="option"><input name="final-review-q5" type="radio" value="0"/><span>Java</span></label><label class="option"><input name="final-review-q5" type="radio" value="1"/><span>C++</span></label><label class="option"><input name="final-review-q5" type="radio" value="2"/><span>B</span></label><label class="option"><input name="final-review-q5" type="radio" value="3"/><span>Python</span></label><p class="feedback" hidden=""></p></fieldset><fieldset data-q="6"><legend><span class="qnum">7.</span> Which C standard was published by ANSI in 1989?</legend><label class="option"><input name="final-review-q6" type="radio" value="0"/><span>C99</span></label><label class="option"><input name="final-review-q6" type="radio" value="1"/><span>C89</span></label><label class="option"><input name="final-review-q6" type="radio" value="2"/><span>C11</span></label><label class="option"><input name="final-review-q6" type="radio" value="3"/><span>C23</span></label><p class="feedback" hidden=""></p></fieldset><fieldset data-q="7"><legend><span class="qnum">8.</span> Which line declares the main function with no parameters?</legend><label class="option"><input name="final-review-q7" type="radio" value="0"/><span>int main(void)</span></label><label class="option"><input name="final-review-q7" type="radio" value="1"/><span>void main(int)</span></label><label class="option"><input name="final-review-q7" type="radio" value="2"/><span>int printf(void)</span></label><label class="option"><input name="final-review-q7" type="radio" value="3"/><span>int main = 0;</span></label><p class="feedback" hidden=""></p></fieldset><fieldset data-q="8"><legend><span class="qnum">9.</span> Which stage combines object files and resolves references?</legend><label class="option"><input name="final-review-q8" type="radio" value="0"/><span>Linking</span></label><label class="option"><input name="final-review-q8" type="radio" value="1"/><span>Preprocessing</span></label><label class="option"><input name="final-review-q8" type="radio" value="2"/><span>Problem analysis</span></label><label class="option"><input name="final-review-q8" type="radio" value="3"/><span>Testing</span></label><p class="feedback" hidden=""></p></fieldset><fieldset data-q="9"><legend><span class="qnum">10.</span> Which test exposes marks &gt; 40 rather than marks &gt;= 40?</legend><label class="option"><input name="final-review-q9" type="radio" value="0"/><span>41</span></label><label class="option"><input name="final-review-q9" type="radio" value="1"/><span>0</span></label><label class="option"><input name="final-review-q9" type="radio" value="2"/><span>100</span></label><label class="option"><input name="final-review-q9" type="radio" value="3"/><span>40</span></label><p class="feedback" hidden=""></p></fieldset><fieldset data-q="10"><legend><span class="qnum">11.</span> Which is a logical error?</legend><label class="option"><input name="final-review-q10" type="radio" value="0"/><span>A missing closing brace</span></label><label class="option"><input name="final-review-q10" type="radio" value="1"/><span>An undefined reference at link time</span></label><label class="option"><input name="final-review-q10" type="radio" value="2"/><span>Using addition instead of multiplication for rectangle area</span></label><label class="option"><input name="final-review-q10" type="radio" value="3"/><span>A missing semicolon</span></label><p class="feedback" hidden=""></p></fieldset><fieldset data-q="11"><legend><span class="qnum">12.</span> Which is a useful external document?</legend><label class="option"><input name="final-review-q11" type="radio" value="0"/><span>A variable named area</span></label><label class="option"><input name="final-review-q11" type="radio" value="1"/><span>README with build and input instructions</span></label><label class="option"><input name="final-review-q11" type="radio" value="2"/><span>A comment inside main</span></label><label class="option"><input name="final-review-q11" type="radio" value="3"/><span>A return statement</span></label><p class="feedback" hidden=""></p></fieldset><div class="actions"><button type="submit">Check answers</button><button class="secondary quiz-reset" type="button">Try again</button></div><p class="quiz-result result" hidden="" role="status"></p></form></section><h2>Written examination preparation</h2><p>Attempt without notes. The marking guides are illustrative, not official university marking schemes.</p><details class="practice"><summary>Explain problem analysis and IPO with a suitable example. (6 marks)</summary><div class="practice-answer"><strong>Suggested marking guide</strong><p>1 mark definition; 3 marks for input, process and output; 2 marks for a correct example with constraints.</p></div></details><details class="practice"><summary>Define algorithm and explain its characteristics. (6 marks)</summary><div class="practice-answer"><strong>Suggested marking guide</strong><p>1 mark definition; 5 marks for input, output, definiteness, finiteness and effectiveness (1 each).</p></div></details><details class="practice"><summary>Write an algorithm to find the sum of the first n positive even numbers. (6 marks)</summary><div class="practice-answer"><strong>Suggested marking guide</strong><p>1 mark Start/input; 1 initialization; 1 condition; 1 correct accumulation; 1 counter update; 1 output/Stop.</p></div></details><details class="practice"><summary>Draw the even or odd flowchart using standard symbols. (6 marks)</summary><div class="practice-answer"><strong>Suggested marking guide</strong><p>1 mark terminators; 1 input; 2 decision and correct Yes/No paths; 1 output; 1 connected arrows.</p></div></details><details class="practice"><summary>Explain the history and four features of C. (6 marks)</summary><div class="practice-answer"><strong>Suggested marking guide</strong><p>2 marks for Ritchie, Bell Labs, early 1970s and UNIX; 4 marks for four explained features.</p></div></details><details class="practice"><summary>Explain the basic structure of a C program with an example. (8 marks)</summary><div class="practice-answer"><strong>Suggested marking guide</strong><p>6 marks for the six traditional sections and purposes; 2 marks for a syntactically correct complete example.</p></div></details><details class="practice"><summary>Explain coding, compilation and execution, including intermediate stages. (8 marks)</summary><div class="practice-answer"><strong>Suggested marking guide</strong><p>2 marks for definitions of coding and execution; 1 compilation definition; 4 for preprocessing, compilation proper, assembly and linking; 1 for loading/execution sequence.</p></div></details><details class="practice"><summary>Compare testing and debugging, and give boundary test cases for pass marks 40. (6 marks)</summary><div class="practice-answer"><strong>Suggested marking guide</strong><p>2 marks for definitions; 1 for difference in purpose; 3 for 39 → Fail, 40 → Pass and 41 → Pass.</p></div></details><details class="practice"><summary>Explain program documentation and compare internal and external documentation. (6 marks)</summary><div class="practice-answer"><strong>Suggested marking guide</strong><p>1 mark definition; 2 marks for type definitions; 2 for examples/differences; 1 importance.</p></div></details><h2>Final checklist</h2><ul><li>I can identify IPO, requirements and constraints.</li><li>I can write and dry-run algorithms with sequence, selection and iteration.</li><li>I can draw and trace standard flowcharts.</li><li>I can explain C history, features and applications.</li><li>I can write, compile and execute a complete C program.</li><li>I can identify error types, design test cases and debug defects.</li><li>I can prepare internal and external documentation.</li></ul><nav class="lesson-navigation"><a class="button secondary" href="#assignment-01">← Assignment 01</a><a class="button" href="#overview">Course overview →</a><a class="button secondary" href="unit02.html">Continue to Unit 2 →</a></nav></section><footer class="footer">BCA C Programming · Unit 1: Problem Solving with Computer · Self-contained learning resource · Created by Kushal Pathak</footer></main></div><script>
+<section class="page" id="final-review"><header class="lesson-heading"><p class="eyebrow">Unit 1 · Assessment</p><h1>Final exam review</h1><p>Review all eight topics using a mixed quiz and suggested marking guides.</p></header><section class="quiz-section"><h2>Mixed-topic quiz</h2><form class="quiz" data-quiz="final-review"><p class="muted">12 questions · 1 mark each · no negative marking. Answer all questions, then check your score.</p><fieldset data-q="0"><legend><span class="qnum">1.</span> Which stage identifies the expected result and valid input?</legend><label class="option"><input name="final-review-q0" type="radio" value="0"/><span>Assembly</span></label><label class="option"><input name="final-review-q0" type="radio" value="1"/><span>Linking</span></label><label class="option"><input name="final-review-q0" type="radio" value="2"/><span>Problem analysis</span></label><label class="option"><input name="final-review-q0" type="radio" value="3"/><span>Execution</span></label><p class="feedback" hidden=""></p></fieldset><fieldset data-q="1"><legend><span class="qnum">2.</span> Which algorithm property ensures each step is clear?</legend><label class="option"><input name="final-review-q1" type="radio" value="0"/><span>Portability</span></label><label class="option"><input name="final-review-q1" type="radio" value="1"/><span>Definiteness</span></label><label class="option"><input name="final-review-q1" type="radio" value="2"/><span>Linking</span></label><label class="option"><input name="final-review-q1" type="radio" value="3"/><span>Iteration</span></label><p class="feedback" hidden=""></p></fieldset><fieldset data-q="2"><legend><span class="qnum">3.</span> What is the sum of first six positive even numbers?</legend><label class="option"><input name="final-review-q2" type="radio" value="0"/><span>42</span></label><label class="option"><input name="final-review-q2" type="radio" value="1"/><span>30</span></label><label class="option"><input name="final-review-q2" type="radio" value="2"/><span>21</span></label><label class="option"><input name="final-review-q2" type="radio" value="3"/><span>36</span></label><p class="feedback" hidden=""></p></fieldset><fieldset data-q="3"><legend><span class="qnum">4.</span> Which symbol should contain a Yes/No condition?</legend><label class="option"><input name="final-review-q3" type="radio" value="0"/><span>Rectangle</span></label><label class="option"><input name="final-review-q3" type="radio" value="1"/><span>Parallelogram</span></label><label class="option"><input name="final-review-q3" type="radio" value="2"/><span>Circle</span></label><label class="option"><input name="final-review-q3" type="radio" value="3"/><span>Diamond</span></label><p class="feedback" hidden=""></p></fieldset><fieldset data-q="4"><legend><span class="qnum">5.</span> What happens after a true loop condition and body in the even-sum algorithm?</legend><label class="option"><input name="final-review-q4" type="radio" value="0"/><span>Stop without displaying</span></label><label class="option"><input name="final-review-q4" type="radio" value="1"/><span>Read n again</span></label><label class="option"><input name="final-review-q4" type="radio" value="2"/><span>Reset sum to zero</span></label><label class="option"><input name="final-review-q4" type="radio" value="3"/><span>Update the counter and check the condition again</span></label><p class="feedback" hidden=""></p></fieldset><fieldset data-q="5"><legend><span class="qnum">6.</span> Which language directly preceded C?</legend><label class="option"><input name="final-review-q5" type="radio" value="0"/><span>Java</span></label><label class="option"><input name="final-review-q5" type="radio" value="1"/><span>C++</span></label><label class="option"><input name="final-review-q5" type="radio" value="2"/><span>B</span></label><label class="option"><input name="final-review-q5" type="radio" value="3"/><span>Python</span></label><p class="feedback" hidden=""></p></fieldset><fieldset data-q="6"><legend><span class="qnum">7.</span> Which C standard was published by ANSI in 1989?</legend><label class="option"><input name="final-review-q6" type="radio" value="0"/><span>C99</span></label><label class="option"><input name="final-review-q6" type="radio" value="1"/><span>C89</span></label><label class="option"><input name="final-review-q6" type="radio" value="2"/><span>C11</span></label><label class="option"><input name="final-review-q6" type="radio" value="3"/><span>C23</span></label><p class="feedback" hidden=""></p></fieldset><fieldset data-q="7"><legend><span class="qnum">8.</span> Which line declares the main function with no parameters?</legend><label class="option"><input name="final-review-q7" type="radio" value="0"/><span>int main(void)</span></label><label class="option"><input name="final-review-q7" type="radio" value="1"/><span>void main(int)</span></label><label class="option"><input name="final-review-q7" type="radio" value="2"/><span>int printf(void)</span></label><label class="option"><input name="final-review-q7" type="radio" value="3"/><span>int main = 0;</span></label><p class="feedback" hidden=""></p></fieldset><fieldset data-q="8"><legend><span class="qnum">9.</span> Which stage combines object files and resolves references?</legend><label class="option"><input name="final-review-q8" type="radio" value="0"/><span>Linking</span></label><label class="option"><input name="final-review-q8" type="radio" value="1"/><span>Preprocessing</span></label><label class="option"><input name="final-review-q8" type="radio" value="2"/><span>Problem analysis</span></label><label class="option"><input name="final-review-q8" type="radio" value="3"/><span>Testing</span></label><p class="feedback" hidden=""></p></fieldset><fieldset data-q="9"><legend><span class="qnum">10.</span> Which test exposes marks &gt; 40 rather than marks &gt;= 40?</legend><label class="option"><input name="final-review-q9" type="radio" value="0"/><span>41</span></label><label class="option"><input name="final-review-q9" type="radio" value="1"/><span>0</span></label><label class="option"><input name="final-review-q9" type="radio" value="2"/><span>100</span></label><label class="option"><input name="final-review-q9" type="radio" value="3"/><span>40</span></label><p class="feedback" hidden=""></p></fieldset><fieldset data-q="10"><legend><span class="qnum">11.</span> Which is a logical error?</legend><label class="option"><input name="final-review-q10" type="radio" value="0"/><span>A missing closing brace</span></label><label class="option"><input name="final-review-q10" type="radio" value="1"/><span>An undefined reference at link time</span></label><label class="option"><input name="final-review-q10" type="radio" value="2"/><span>Using addition instead of multiplication for rectangle area</span></label><label class="option"><input name="final-review-q10" type="radio" value="3"/><span>A missing semicolon</span></label><p class="feedback" hidden=""></p></fieldset><fieldset data-q="11"><legend><span class="qnum">12.</span> Which is a useful external document?</legend><label class="option"><input name="final-review-q11" type="radio" value="0"/><span>A variable named area</span></label><label class="option"><input name="final-review-q11" type="radio" value="1"/><span>README with build and input instructions</span></label><label class="option"><input name="final-review-q11" type="radio" value="2"/><span>A comment inside main</span></label><label class="option"><input name="final-review-q11" type="radio" value="3"/><span>A return statement</span></label><p class="feedback" hidden=""></p></fieldset><div class="actions"><button type="submit">Check answers</button><button class="secondary quiz-reset" type="button">Try again</button></div><p class="quiz-result result" hidden="" role="status"></p></form></section><h2>Written examination preparation</h2><p>Attempt without notes. The marking guides are illustrative, not official university marking schemes.</p><details class="practice"><summary>Explain problem analysis and IPO with a suitable example. (6 marks)</summary><div class="practice-answer"><strong>Suggested marking guide</strong><p>1 mark definition; 3 marks for input, process and output; 2 marks for a correct example with constraints.</p></div></details><details class="practice"><summary>Define algorithm and explain its characteristics. (6 marks)</summary><div class="practice-answer"><strong>Suggested marking guide</strong><p>1 mark definition; 5 marks for input, output, definiteness, finiteness and effectiveness (1 each).</p></div></details><details class="practice"><summary>Write an algorithm to find the sum of the first n positive even numbers. (6 marks)</summary><div class="practice-answer"><strong>Suggested marking guide</strong><p>1 mark Start/input; 1 initialization; 1 condition; 1 correct accumulation; 1 counter update; 1 output/Stop.</p></div></details><details class="practice"><summary>Draw the even or odd flowchart using standard symbols. (6 marks)</summary><div class="practice-answer"><strong>Suggested marking guide</strong><p>1 mark terminators; 1 input; 2 decision and correct Yes/No paths; 1 output; 1 connected arrows.</p></div></details><details class="practice"><summary>Explain the history and four features of C. (6 marks)</summary><div class="practice-answer"><strong>Suggested marking guide</strong><p>2 marks for Ritchie, Bell Labs, early 1970s and UNIX; 4 marks for four explained features.</p></div></details><details class="practice"><summary>Explain the basic structure of a C program with an example. (8 marks)</summary><div class="practice-answer"><strong>Suggested marking guide</strong><p>6 marks for the six traditional sections and purposes; 2 marks for a syntactically correct complete example.</p></div></details><details class="practice"><summary>Explain coding, compilation and execution, including intermediate stages. (8 marks)</summary><div class="practice-answer"><strong>Suggested marking guide</strong><p>2 marks for definitions of coding and execution; 1 compilation definition; 4 for preprocessing, compilation proper, assembly and linking; 1 for loading/execution sequence.</p></div></details><details class="practice"><summary>Compare testing and debugging, and give boundary test cases for pass marks 40. (6 marks)</summary><div class="practice-answer"><strong>Suggested marking guide</strong><p>2 marks for definitions; 1 for difference in purpose; 3 for 39 → Fail, 40 → Pass and 41 → Pass.</p></div></details><details class="practice"><summary>Explain program documentation and compare internal and external documentation. (6 marks)</summary><div class="practice-answer"><strong>Suggested marking guide</strong><p>1 mark definition; 2 marks for type definitions; 2 for examples/differences; 1 importance.</p></div></details><h2>Final checklist</h2><ul><li>I can identify IPO, requirements and constraints.</li><li>I can write and dry-run algorithms with sequence, selection and iteration.</li><li>I can draw and trace standard flowcharts.</li><li>I can explain C history, features and applications.</li><li>I can write, compile and execute a complete C program.</li><li>I can identify error types, design test cases and debug defects.</li><li>I can prepare internal and external documentation.</li></ul><nav class="lesson-navigation"><a class="button secondary" href="#assignment-01">← Assignment 01</a><a class="button" href="#overview">Course overview →</a><a class="button secondary" href="unit02.html">Continue to Unit 2 →</a></nav></section><footer class="footer">BCA C Programming · Unit 1: Problem Solving with Computer · Self-contained learning resource · Created by Kushal Pathak <button type="button" class="tracking-settings ph-no-capture" id="tracking-settings" aria-haspopup="dialog" aria-controls="tracking-consent-dialog" hidden>Tracking settings</button>
+<p class="muted ph-no-capture" id="tracking-consent-feedback" role="status" hidden></p></footer></main></div><script>
 (()=>{'use strict';
 const ids=["problem-analysis", "algorithms", "flowcharts", "history-c", "program-structure", "coding-compilation", "debugging-testing", "documentation"], quizzes={"problem-analysis": [{"correct": 2, "why": "Analysis establishes inputs, processing, outputs and constraints."}, {"correct": 1, "why": "Length and breadth are needed to calculate area."}, {"correct": 0, "why": "IPO describes the flow of data through a solution."}, {"correct": 3, "why": "A valid range limits allowable marks."}, {"correct": 3, "why": "Smaller parts are easier to understand and solve."}, {"correct": 2, "why": "12 × 10 + 50 = 170."}], "algorithms": [{"correct": 0, "why": "Finiteness means completion after a finite number of steps."}, {"correct": 3, "why": "Definiteness prevents ambiguous instructions."}, {"correct": 2, "why": "Zero is the additive identity."}, {"correct": 1, "why": "2 + 4 + 6 + 8 = 20."}, {"correct": 1, "why": "Selection uses a condition to choose a branch."}, {"correct": 0, "why": "Dry runs help check logic without executing a program."}], "flowcharts": [{"correct": 2, "why": "A parallelogram represents reading or displaying data."}, {"correct": 1, "why": "The decision diamond has outgoing branches."}, {"correct": 0, "why": "Arrows show the next operation."}, {"correct": 3, "why": "A process rectangle represents calculations or assignments."}, {"correct": 3, "why": "The false branch exits the loop."}, {"correct": 2, "why": "Visual paths help explain logic but do not guarantee correctness."}], "history-c": [{"correct": 0, "why": "Dennis Ritchie developed C at Bell Labs."}, {"correct": 3, "why": "C originated at Bell Labs."}, {"correct": 2, "why": "C grew alongside early UNIX development."}, {"correct": 1, "why": "The most active period of C development was 1972."}, {"correct": 1, "why": "C supports functions and direct object-address manipulation."}, {"correct": 0, "why": "Source portability depends on standard code and appropriate tools."}], "program-structure": [{"correct": 2, "why": "The C runtime calls main."}, {"correct": 1, "why": "The header provides declarations for standard I/O functions."}, {"correct": 0, "why": "The return type is int; void is in the parameter list."}, {"correct": 3, "why": "Macro definitions are conventionally grouped in the definition section."}, {"correct": 3, "why": "Zero represents successful termination in hosted C."}, {"correct": 2, "why": "A prototype allows type checking before a function is called."}], "coding-compilation": [{"correct": 0, "why": "Preprocessor directives are handled before compilation proper."}, {"correct": 3, "why": "The assembler converts assembly into object code."}, {"correct": 2, "why": "The linker combines object files and resolves references."}, {"correct": 1, "why": "-c stops before linking."}, {"correct": 1, "why": "The shell runs the executable named area."}, {"correct": 0, "why": "Translation success does not establish correct behavior."}], "debugging-testing": [{"correct": 2, "why": "A semicolon is required by the grammar of many statements."}, {"correct": 1, "why": "The computation is incorrect despite successful execution."}, {"correct": 0, "why": "40 checks whether the boundary is included."}, {"correct": 3, "why": "Debugging identifies and corrects the underlying fault."}, {"correct": 3, "why": "Regression tests detect new defects after changes."}, {"correct": 2, "why": "Retesting verifies the correction and checks for regressions."}], "documentation": [{"correct": 0, "why": "Documentation explains the program to users and maintainers."}, {"correct": 3, "why": "Internal documentation is included in source code."}, {"correct": 2, "why": "A README is a separate document."}, {"correct": 1, "why": "User documentation explains operation and valid usage."}, {"correct": 1, "why": "Documentation should remain consistent with the program."}, {"correct": 0, "why": "Explaining units conveys useful information not obvious from the code."}], "final-review": [{"correct": 2, "why": "Requirements are identified during analysis."}, {"correct": 1, "why": "Definiteness means unambiguous steps."}, {"correct": 0, "why": "6 × 7 = 42."}, {"correct": 3, "why": "A decision uses a diamond."}, {"correct": 3, "why": "The loop update leads back to its condition."}, {"correct": 2, "why": "C evolved from B."}, {"correct": 1, "why": "ANSI C89 was followed by ISO C90."}, {"correct": 0, "why": "int main(void) is a standard hosted main definition."}, {"correct": 0, "why": "Linking creates a linked output from object files and library references."}, {"correct": 3, "why": "At 40, the expected result is Pass but the buggy result is Fail."}, {"correct": 2, "why": "A wrong computation can compile and run."}, {"correct": 1, "why": "README is outside the source code."}]};
 let state={done:{},scores:{}};let storage=true;
@@ -1185,6 +1339,15 @@ function setupAssignment() {
 function docDemo(){const n=document.querySelectorAll('.doc-check:checked').length;$('doc-out').textContent=`${n}/5 documentation items ready. ${n===5?'Checklist complete. Review accuracy and keep it updated.':'Prepare the remaining items.'}`}
 [['ipo','change',ipoDemo],['alg-n','input',algReset],['flow-n','input',flowDemo],['history-event','change',historyDemo],['structure-line','change',structureDemo],['test-marks','input',testDemo],['test-fix','change',testDemo]].forEach(([id,event,fn])=>$(id).addEventListener(event,fn));document.querySelectorAll('.doc-check').forEach(x=>x.addEventListener('change',docDemo));[ipoDemo,algDemo,flowDemo,historyDemo,structureDemo,buildDemo,testDemo,docDemo].forEach(fn=>fn());updateProgress();document.documentElement.classList.add('js');route();setupAssignment();
 })();</script>
+<dialog class="student-name-dialog ph-no-capture" id="tracking-consent-dialog" aria-labelledby="tracking-consent-title" aria-describedby="tracking-consent-disclosure">
+  <h2 id="tracking-consent-title" tabindex="-1" autofocus>Study Activity Tracking Consent</h2>
+  <p id="tracking-consent-disclosure">We would like to track your study activities within this website solely for educational evaluation, improving study content, and enhancing website features. Your activities outside this website will not be tracked.</p>
+  <p class="muted" id="tracking-consent-status" hidden></p>
+  <form method="dialog" class="actions">
+    <button type="submit" value="accepted">Accept</button>
+    <button type="submit" class="secondary" value="rejected">Reject</button>
+  </form>
+</dialog>
 <dialog class="student-name-dialog ph-no-capture" id="student-name-dialog" aria-labelledby="student-name-title" aria-describedby="student-name-disclosure">
   <h2 id="student-name-title" tabindex="-1" autofocus>Share your name</h2>
   <p id="student-name-disclosure">We’d love to know who’s learning with us!</p>
